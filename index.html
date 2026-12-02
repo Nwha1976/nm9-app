@@ -1549,6 +1549,599 @@ function nm9OthersAth(a){a=a||A();if(!a||myRole()==="athlete"||a.sport==="My Sta
 var _nm9Go2=go;go=function(v){var a=A();if(v==="ath"&&a&&myRole()!=="athlete"&&a.sport!=="My Standard"){if(!(a.id in axList)){axList[a.id]=null;axLoad(a.id).then(function(){if(st.view==="ath"&&nm9OthersAth())go("par")})}else if(nm9OthersAth()){v="par"}}return _nm9Go2.call(this,v)};
 var _nm9RP2=renderPar;renderPar=function(){_nm9RP2.apply(this,arguments);try{var a=A();if(a&&nm9OthersAth()&&root.firstElementChild){root.firstElementChild.insertAdjacentHTML("afterend",'<div class="card" style="margin:0 0 14px"><p class="muted" style="margin:0;font-size:14px">'+esc(a.name)+' checks in from their own phone. This is your view of their day. Only '+esc(a.name)+' can check it off.</p></div>')}}catch(e){}};
 
+/* ===== v27: Coach Noah (AI accountability coach) — setup chat at login, coach chat, morning message, check-in follow-up, weekly report ===== */
+var C9={status:null,stP:null,msgs:{},loaded:{},acts:{},reps:{},busy:false,onb:null,cache:{},viewer:"athlete",after:null,kick:null,err:null,draft:"",form:false,rec:null,notes:{}};
+(function(){try{var cs=document.createElement("style");cs.textContent=
+"#nm9app .c9msgs{display:flex;flex-direction:column;gap:10px;min-height:90px}"+
+"#nm9app .c9b{max-width:86%;padding:11px 14px;border-radius:18px;font-size:15.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}"+
+"#nm9app .c9b.ai{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:6px}"+
+"#nm9app .c9b.me{align-self:flex-end;background:var(--accent);color:var(--ink);border-bottom-right-radius:6px;font-weight:500}"+
+"#nm9app .c9typing{align-self:flex-start;display:flex;gap:5px;padding:14px 16px;background:var(--panel2);border:1px solid var(--line);border-radius:18px;border-bottom-left-radius:6px}"+
+"#nm9app .c9typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:c9bounce 1.2s infinite}#nm9app .c9typing i:nth-child(2){animation-delay:.15s}#nm9app .c9typing i:nth-child(3){animation-delay:.3s}"+
+"@keyframes c9bounce{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}"+
+"#nm9app .c9in{position:sticky;bottom:0;display:flex;gap:8px;align-items:flex-end;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));z-index:5}"+
+"#nm9app .c9in textarea{flex:1;min-height:46px;max-height:140px;border-radius:22px;padding:12px 16px;resize:none;line-height:1.35}"+
+"#nm9app .c9send,#nm9app .c9mic{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--ink);font-size:18px;font-weight:800;display:grid;place-items:center;padding:0}"+
+"#nm9app .c9mic{background:var(--panel2);border:1px solid var(--line);color:var(--fg)}#nm9app .c9mic.on{background:#e11d48;color:#fff;border-color:#e11d48}"+
+"#nm9app .c9card{border-color:rgba(58,180,255,.5);background:linear-gradient(180deg,rgba(58,180,255,.10),var(--panel) 60%)}"+
+"#nm9app .c9card p{margin:0}#nm9app .c9focus{font-size:14.5px;color:var(--accent2)}"+
+"#nm9app .c9dot{flex:none;font-family:var(--fm);font-size:10.5px;letter-spacing:.14em;color:var(--accent);border:1px solid rgba(58,180,255,.55);border-radius:999px;padding:4px 9px}"+
+"#nm9app .c9acts{display:flex;flex-direction:column;gap:8px}"+
+"#nm9app .c9act{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--panel2);border:1px dashed rgba(58,180,255,.6);border-radius:14px;padding:12px 14px;text-align:left}"+
+"#nm9app .c9act b{display:block;font-size:15px}#nm9app .c9act small{color:var(--muted);font-size:12.5px}"+
+"#nm9app .c9act button{flex:none;border:0;border-radius:999px;background:var(--accent);color:var(--ink);font-weight:700;padding:9px 14px;font-size:14px}"+
+"#nm9app .c9act.done{border-style:solid;border-color:var(--good)}#nm9app .c9act.done button{background:var(--good)}"+
+"#nm9app .c9ul{margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}"+
+"#nm9app .c9priv p{font-size:14px;margin:0;color:var(--fg)}#nm9app .c9priv a{color:var(--accent)}"+
+"#nm9app .icon.c9hb{font-family:var(--fd);font-weight:800;font-size:17px;color:var(--ink);background:var(--accent);border-color:var(--accent)}"+
+"#nm9app .c9sk{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--panel2),#1a3046,var(--panel2));background-size:200% 100%;animation:c9shim 1.2s infinite}"+
+"@keyframes c9shim{0%{background-position:200% 0}100%{background-position:-200% 0}}"+
+"#nm9app .c9err{align-self:flex-start;color:var(--warn);font-size:14px;display:flex;gap:10px;align-items:center}"+
+"#nm9app .c9chips{margin:0}#nm9app .c9plan h3{margin:0}#nm9app .c9plan p{margin:2px 0 0;font-size:14px}"+
+"#nm9app .c9cia{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}"+
+"#nm9app .c9cel{display:flex;gap:10px;align-items:center;background:linear-gradient(90deg,rgba(233,196,106,.22),transparent);border:1px solid rgba(233,196,106,.6);border-radius:12px;padding:10px 12px;font-weight:600}"+
+"#nm9app .c9cel i{flex:none;font-style:normal;font-family:var(--fd);font-weight:800;color:var(--ink);background:var(--gold);border-radius:8px;padding:4px 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}"+
+"#nm9app .c9k{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;width:100%;font-size:15px}"+
+"#nm9app .c9k .box{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #2a3c50;display:grid;place-items:center}"+
+"#nm9app .c9k[aria-pressed=true]{border-color:rgba(58,180,255,.55)}#nm9app .c9k[aria-pressed=true] .box{background:var(--accent);border-color:var(--accent)}"+
+"#nm9app .c9k[aria-pressed=true] .box::after{content:\"\";width:6px;height:11px;border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}"+
+"@media (prefers-reduced-motion:reduce){#nm9app .c9typing i,#nm9app .c9sk{animation:none}}";
+document.head.appendChild(cs)}catch(e){}})();
+
+var C9_KICK_WALK="I just turned on Coach Noah. Greet me by first name in one short line, tell me in one line what you can do for me, then walk me through the first thing on my setup list.";
+var C9_KICK_HELLO="I just turned on Coach Noah. Greet me by first name in one short line, mention one specific thing from my recent check-ins or goals, and ask what I want to work on.";
+var C9_KICK_PARENT="I'm the parent or coach and I just turned on Coach Noah. Greet me in one short line, give me a 2-sentence read on how the athlete is doing this week, then ask what I want help with.";
+var C9_KICK_ONB="I just signed in for the first time. Start the setup.";
+var C9_KICK_CI="Start my check-in.";
+var C9_KICK_AM="I just finished my Morning Start. Open my day.";
+var C9_KICK_MID="Afternoon halfway check.";
+var C9_KICK_REV="Introduce yourself and walk me through what I've set up so far, so we can make sure it's all on point.";
+var C9_KICK_LINKED="I was just linked to this account as a parent or coach. Welcome me in one short line, tell me which athletes I'm linked to, explain in two short lines what I can do here (the Parent / Coach tab with the weekly report and encouragement notes, switching athletes with the name menu at the top, and asking you how to support them), then ask what I want help with first.";
+
+function c9Rec(){try{return window.SpeechRecognition||window.webkitSpeechRecognition||null}catch(e){return null}}
+function c9Fmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}
+function c9Strip(t){return String(t||"").split("\n").filter(function(l){return !/^\[(Suggested|Button|Locked)[^\]]*\]\s*$/.test(l.trim())}).join("\n").trim()}
+function c9Hidden(m){return !!(m.hidden||(m.role==="user"&&/^\[app\]/.test(m.content||"")))}
+function c9Skel(){return '<div class="c9sk" style="width:62%"></div><div class="c9sk"></div><div class="c9sk" style="width:80%"></div>'}
+function c9Typing(){return '<div class="c9typing" aria-label="Coach Noah is typing"><i></i><i></i><i></i></div>'}
+function c9Scroll(){try{setTimeout(function(){window.scrollTo(0,document.body.scrollHeight)},30)}catch(e){}}
+function c9Time(v){var p=String(v||"06:00").split(":"),h=+p[0],m=p[1]||"00";return (h%12||12)+":"+m+" "+(h<12?"AM":"PM")}
+function c9Days(d){if(!d||d.length===7)return "Every day";var j=d.slice().sort().join(",");if(j==="1,2,3,4,5")return "Mon-Fri";if(j==="0,6")return "Weekends";return d.slice().sort().map(function(i){return DAYN[i]}).join(", ")}
+function c9BareHead(){return '<header class="top"><div class="brand"><div class="mark">NM<span>9</span></div><div><b>DAILY STANDARD</b><small>Faith over fame</small></div></div></header>'}
+function c9Head(){return A()?header():c9BareHead()}
+
+async function c9St(force){
+ if(C9.status&&!force)return C9.status;if(C9.stP&&!force)return C9.stP;
+ C9.stP=(async function(){try{
+  if(!LIVE){C9.status={enabled:true,consent:!!lsGet("nm9-c9-consent"),member:true,preview:true,journal:!!lsGet("nm9-c9-jr")};return C9.status}
+  var r=await sb.functions.invoke("nm9-ai",{body:{mode:"status"}});C9.status=(r&&r.data&&!r.error)?r.data:{enabled:false};
+ }catch(e){C9.status={enabled:false}}C9.stP=null;return C9.status})();
+ return C9.stP}
+function c9On(){return !!(C9.status&&C9.status.enabled&&C9.status.member!==false)}
+function c9Ok(){return c9On()&&!!C9.status.consent}
+function c9AthAllowed(a){a=a||A();if(!a)return false;if(a.ai_mode==="off")return false;if(lvOf(a)==="rookie"&&a.ai_mode!=="on")return false;return true}
+function c9ViewerFor(){var r=myRole();if(r==="parent"||r==="coach")return "parent";if(st.view==="par"&&!isPro())return "parent";return "athlete"}
+function c9Key(){var a=A();return (a?a.id:"x")+":"+(C9.viewer==="parent"?"parent":"coach")}
+async function c9Call(body){body.today=dk(today);body.hour=new Date().getHours();
+ if(!LIVE)return c9Mock(body);
+ var r=await sb.functions.invoke("nm9-ai",{body:body});
+ if(r.error){var d=null;try{d=await r.error.context.json()}catch(e){}var er=new Error((d&&d.error)||"ai");er.code=(d&&d.error)||"ai";throw er}
+ var o=r.data||{};if(o.error){var e2=new Error(o.error);e2.code=o.error;throw e2}return o}
+function c9Err(e){var c=(e&&(e.code||e.message))||"";
+ return c==="limit"?"Coach Noah has hit today's limit. Back tomorrow.":c==="parent_needed"?"A parent turns Coach Noah on for Rookie athletes (Parent / Coach tab).":c==="parent_off"?"A parent turned Coach Noah off for this athlete.":c==="consent_required"?"Turn on Coach Noah first.":c==="ai_off"?"Coach Noah is getting set up. Check back soon.":c==="no_checkin"?"Check in first.":"Coach Noah couldn't answer. Check your signal and try again."}
+function c9Todo(){var out=[];
+ try{nm9SetupItems().forEach(function(x){if(!x.d)out.push(x.t)})}catch(e){}
+ try{if(!dwOn())out.push("Turn on the Daily Word (optional)")}catch(e){}
+ try{if(!listOf("train").length&&!isRookie())out.push("Add a training standard (sport-specific extra work)")}catch(e){}
+ try{var a=A();if(a&&myRole()!=="athlete"&&a.sport!=="My Standard"&&axList[a.id]&&!axList[a.id].some(function(x){return x.role==="parent"||x.role==="coach"}))out.push("Give a parent or coach their own login (optional)")}catch(e){}
+ return out.slice(0,8)}
+
+/* ---------- Consent (Apple 5.1.2(i): disclose + explicit permission before any data goes to the AI) ---------- */
+function renderC9Consent(){var a=A(),rk=a&&lvOf(a)==="rookie"&&myRole()==="athlete",onb=C9.after==="onb";
+ root.innerHTML=c9Head()+'<section class="hero" style="grid-template-columns:1fr"><div><div class="eyebrow">'+(onb?'Welcome to NM9':'New &middot; Coach Noah')+'</div><h1>'+(onb?'Coach Noah will set you up.':'Meet Coach Noah, your AI coach.')+'</h1><p>'+(onb?'A quick chat, about 2 minutes. Coach Noah asks the questions and builds your whole standard for you.':'Your accountability coach: it keeps you on track, pushes you, and celebrates every win.')+'</p></div></section>'+
+ '<section class="card"><ul class="c9ul"><li><b>Sets you up</b> in a quick chat, one question at a time</li><li><b>Checks you in</b> every day in a 60-second chat</li><li><b>Holds you to it:</b> one commitment a day, and it follows up</li><li><b>Pushes you</b> when you\'re cruising, and makes the next step winnable when it\'s hard</li><li><b>Celebrates you:</b> streaks, personal bests and goals hit</li><li><b>Weekly report</b> for parents and coaches</li></ul></section>'+
+ '<section class="card c9priv"><div class="eyebrow">Before you turn it on</div><p>Coach Noah is an <b>AI coach</b> built on the standards of NM9 founder Noah Mifsud. It is not Noah himself. It is powered by Claude, an AI model made by <b>Anthropic</b>. When you use it, NM9 sends Anthropic what you type to Coach Noah, plus the athlete\'s first name, sport, position, level, goals, check-ins, routines and training list.</p><p><b>Never sent:</b> your email, password or parent PIN. Your private journal is never sent unless you choose to turn on &ldquo;Let Coach Noah read my journal&rdquo; (13 and up). Anthropic uses it only to write Coach Noah\'s replies and doesn\'t train its AI on it. Coach Noah keeps short notes from your chats (like what drives you and big dates) so it can coach you better; see or delete them anytime in Settings.</p><p>Your chats are private to your login. Coach Noah is an AI and can make mistakes. It is not a doctor or counselor. Turn it off anytime in Settings. <a href="https://nm9performance.com/privacy" target="_blank" rel="noopener">Privacy policy</a></p>'+
+ (rk?'<p style="color:var(--warn)">Rookie athletes (under 13): a parent also turns Coach Noah on from the Parent / Coach tab.</p>':'')+'</section>'+
+ '<button class="btn" data-c9="allow">'+(onb?'Allow Coach Noah &amp; start':'Allow Coach Noah')+'</button><button class="btn ghost" data-c9="later">'+(onb?'Set up without AI':'Not now')+'</button>'+foot()}
+async function c9Allow(btn){btn.disabled=true;
+ try{if(LIVE){var u=await DB.session();var r=await sb.from("ai_consent").upsert({user_id:u.id,email:String(u.email||"").toLowerCase(),version:1});if(r.error)throw r.error}else lsSet("nm9-c9-consent",1);
+  C9.status=C9.status||{enabled:true};C9.status.consent=true;lsSet("nm9-c9-intro-"+(st.myEmail||""),1);toast("Coach Noah is on");
+  var nx=C9.after;C9.after=null;
+  if(nx==="onb"){c9OnbStart();return}
+  if(nx==="par"){go("par");return}
+  if(nx==="ci"){go("c9ci");return}
+  if(nx==="link"){C9.viewer="parent";C9.kick="linked";go("c9");return}
+  C9.viewer=c9ViewerFor();if(C9.viewer!=="parent"&&c9ReviewDue()){c9IntakeStart();return}
+  C9.viewer=c9ViewerFor();C9.kick=C9.viewer==="parent"?"parent":(c9Todo().length?"walk":"hello");go("c9")}
+ catch(e){console.error(e);btn.disabled=false;toast("Couldn't turn it on. Try again.")}}
+
+/* ---------- Setup at login: chat with Coach Noah (or the quick form) ---------- */
+var _c9SS=screenSetup;screenSetup=function(){var self=this,args=arguments;
+ if(C9.form||(st.aths&&st.aths.length)||st.setupSelf)return _c9SS.apply(self,args);
+ if(!C9.status){root.innerHTML=c9BareHead()+'<div class="center"><p class="muted">Loading&hellip;</p></div>';c9St().then(function(){screenSetup.apply(self,args)});return}
+ if(!c9On())return _c9SS.apply(self,args);
+ if(c9Ok()){c9OnbStart();return}
+ C9.after="onb";st.view="c9consent";renderC9Consent()};
+function renderC9SetupChoice(){st.view="c9choice";
+ root.innerHTML=c9BareHead()+'<section class="hero" style="grid-template-columns:1fr"><div><div class="eyebrow">Welcome to NM9</div><h1>Let\'s set up your standard.</h1><p>Two ways in. Same result.</p></div></section>'+
+ '<section class="card c9card"><div class="eyebrow">Recommended &middot; 2-3 minutes</div><h3>Set up with Coach Noah</h3><p class="muted" style="font-size:14.5px">Our AI coach asks you a few questions in a chat, then builds your goals, morning and night routines, training list and alerts. You check everything before it\'s saved.</p><button class="btn" data-c9="onbgo">Chat with Coach Noah</button></section>'+
+ '<section class="card"><h3>Use the quick form</h3><p class="muted" style="font-size:14.5px;margin:0">Name, sport, grad year and a parent PIN. Set up the rest later.</p><button class="btn ghost" data-c9="form">Use the quick form</button></section>'+foot()}
+function c9OnbKey(){return "nm9-c9-onb-"+(st.myEmail||"x")}
+function c9OKey(o){return o&&o.aid?"nm9-c9-in-"+o.aid+"-"+(o.viewer||"athlete")+"-"+(st.myEmail||"x"):c9OnbKey()}
+/* ---------- Review / full setup for an existing athlete (like a first coaching call) ---------- */
+function c9RevKey(a){return "nm9-c9-rev-"+(a?a.id:"x")+"-"+(st.myEmail||"x")}
+function c9ReviewDue(){var a=A();if(!a||!c9AthAllowed(a)||lsGet(c9RevKey(a)))return false;return !!((st.goals&&st.goals.length)||(st.chores&&st.chores.length))}
+function c9IntakeStart(){var a=A();if(!a)return;var v=C9.viewer==="parent"?"parent":"athlete";if(v!=="parent"&&!c9AthAllowed(a)){go("c9");return}
+ lsSet(c9RevKey(a),1);var o={aid:a.id,viewer:v};C9.onb=lsGet(c9OKey(o))||{msgs:[],replies:[],setup:null};C9.onb.aid=a.id;C9.onb.viewer=v;C9.err=null;C9.draft="";st.view="c9onb";window.scrollTo(0,0);renderC9Onb();if(!C9.onb.msgs.length)c9OnbSend(C9_KICK_REV,true)}
+function c9N(x){return String(x||"").trim().toLowerCase().replace(/\s+/g," ")}
+function c9UpdHTML(s){var GL={year:"1-year",q:"90-day",m:"30-day"},L=[],li=function(x){return '<li>'+x+'</li>'};
+ if(s.why)L.push('<div><b>Your why</b><p class="muted">'+esc(s.why)+'</p></div>');
+ if(s.means)L.push('<div><b>What it will do for you</b><p class="muted">'+esc(s.means)+'</p></div>');
+ if(s.cost)L.push('<div><b>What you\'ll give up for it</b><p class="muted">'+esc(s.cost)+'</p></div>');
+ var ch=(s.goal_changes||[]).map(function(g){return li('<s class="muted">'+esc(g.current_title)+'</s> &rarr; '+esc(g.new_title||g.current_title)+(g.target_val!=null?' (target '+esc(fmtV(g.target_val,g.unit||""))+')':''))});
+ if(ch.length)L.push('<div><b>Sharper goals</b><ul class="c9ul">'+ch.join('')+'</ul></div>');
+ var ng=(s.goals||[]).map(function(g){return li(esc(GL[g.level]||g.level)+': '+esc(g.title)+(g.kind==="num"&&g.target_val!=null?' ('+esc(fmtV(g.start_val,g.unit))+' &rarr; '+esc(fmtV(g.target_val,g.unit))+')':''))});
+ if(ng.length)L.push('<div><b>New goals</b><ul class="c9ul">'+ng.join('')+'</ul></div>');
+ var add=[].concat((s.am_routine||[]).map(function(x){return 'Morning: '+esc(x)}),(s.pm_routine||[]).map(function(x){return 'Night: '+esc(x)}),(s.training||[]).map(function(x){return 'Training: '+esc(x.title)+' ('+c9Days(x.days)+')'}));
+ if(add.length)L.push('<div><b>Adding</b><ul class="c9ul">'+add.map(li).join('')+'</ul></div>');
+ var NM={am:"Morning",pm:"Night",train:"Training"},rm=(s.remove_steps||[]).map(function(x){return li(NM[x.list]+': '+esc(x.title))});
+ if(rm.length)L.push('<div><b>Dropping</b><ul class="c9ul">'+rm.join('')+'</ul></div>');
+ var ot=[];if(s.daily_word===true||s.daily_word===false)ot.push('Daily Word: '+(s.daily_word?'On':'Off'));if(s.am_at||s.pm_at)ot.push('Alerts: '+(s.am_at?c9Time(s.am_at):'same')+' and '+(s.pm_at?c9Time(s.pm_at):'same'));
+ if(ot.length)L.push('<p class="muted">'+ot.join(' &middot; ')+'</p>');
+ return '<section class="card c9card c9plan"><div class="eyebrow">Your review &middot; check it, then apply</div>'+(L.length?L.join(''):'<p class="muted">Everything stays as it is. It\'s on point.</p>')+'<p class="muted" style="font-size:13px">Everything else you have stays the same.</p><button class="btn" data-c9="applyupd">Apply to my standard</button></section>'}
+async function c9ApplyUpd(btn){var s=C9.onb&&C9.onb.setup,a=A(),o=C9.onb;if(!s||!a)return;btn.disabled=true;btn.textContent="Updating\u2026";var fail=0;
+ try{
+  var prof=Object.assign({},(a.ai_profile&&typeof a.ai_profile==="object")?a.ai_profile:{});if(s.means)prof.means=s.means;if(s.cost)prof.cost=s.cost;prof.reviewed_at=new Date().toISOString();
+  var up={ai_profile:prof};if(s.why)up.why=s.why;if(s.am_at)up.am_at=s.am_at;if(s.pm_at)up.pm_at=s.pm_at;if(s.daily_word===true||s.daily_word===false)up.daily_word=s.daily_word;
+  try{await DB.updateAthlete(a.id,up);Object.assign(a,up)}catch(e){console.error(e);fail++}
+  if(s.am_at||s.pm_at){lsSet("nm9-al-"+a.id,{am:a.am_at||"06:00",pm:a.pm_at||"20:00"});lsSet("nm9-times-ok-"+a.id,1)}
+  if(s.daily_word===true||s.daily_word===false)lsSet("nm9-dw-"+a.id,s.daily_word?1:0);
+  for(var i=0;i<(s.goal_changes||[]).length;i++){var gc=s.goal_changes[i],g=(st.goals||[]).find(function(x){return c9N(x.title)===c9N(gc.current_title)});
+   if(!g)continue;var row=Object.assign({},g);if(gc.new_title)row.title=gc.new_title;if(gc.target_val!=null&&row.kind==="num"){row.target_val=+gc.target_val;if(gc.unit)row.unit=gc.unit}
+   try{var sv=await DB.saveGoal(row);Object.assign(g,sv||row)}catch(e){console.error(e);fail++}}
+  var c=cyc();
+  for(var lvI=0;lvI<3;lvI++){var lvl=["year","q","m"][lvI],gs=(s.goals||[]).filter(function(x){return x.level===lvl});
+   for(var gi=0;gi<gs.length;gi++){var ng=gs[gi];if(curGoals(lvl).length>=LV[lvl].max)break;var ups=lvl==="year"?[]:upGoals(lvl);
+    var nr={level:lvl,title:ng.title,area:ng.area||"physical",parent_id:ups.length?ups[0].id:null,kind:ng.kind,unit:null,start_date:dk(today),due_date:dk(c.end[lvl]),done:false,history:[]};
+    if(ng.kind==="num"&&ng.start_val!=null&&ng.target_val!=null&&!isNaN(+ng.start_val)&&!isNaN(+ng.target_val)){nr.unit=ng.unit||null;nr.start_val=+ng.start_val;nr.target_val=+ng.target_val;nr.current_val=+ng.start_val;nr.history=[{d:dk(today),v:+ng.start_val}]}else{nr.kind="done";nr.start_val=null;nr.target_val=null;nr.current_val=null}
+    try{st.goals.push(await DB.saveGoal(nr))}catch(e){console.error(e);fail++}}}
+  for(var j=0;j<(s.remove_steps||[]).length;j++){var rs=s.remove_steps[j],ch=listOf(rs.list).find(function(x){return c9N(x.title)===c9N(rs.title)});
+   if(!ch)continue;try{await DB.delChore(ch.id);st.chores=st.chores.filter(function(x){return x.id!==ch.id})}catch(e){console.error(e);fail++}}
+  var addC=async function(title,kind,days){if(listOf(kind).some(function(x){return c9N(x.title)===c9N(title)}))return;try{st.chores.push(await DB.saveChore({title:title,days:days||ALLD.slice(),kind:kind,added_by:a.name}))}catch(e){console.error(e);fail++}};
+  for(var i1=0;i1<(s.am_routine||[]).length;i1++)await addC(s.am_routine[i1],"am");
+  for(var i2=0;i2<(s.pm_routine||[]).length;i2++)await addC(s.pm_routine[i2],"pm");
+  for(var i3=0;i3<(s.training||[]).length;i3++)await addC(s.training[i3].title,"train",s.training[i3].days);
+  try{nm9Notify()}catch(e){}
+  try{localStorage.removeItem(c9OKey(o))}catch(e){}
+  C9.onb=null;toast(fail?"Mostly updated. Check your goals and routines.":"Your standard is updated. Let's go.");go(o.viewer==="parent"?"par":"ath")}
+ catch(e){console.error(e);btn.disabled=false;btn.textContent="Apply to my standard";toast("Couldn't update. Check your signal and try again.")}}
+/* ---------- Invite text, login cards, journal switch, memory ---------- */
+function c9InvText(t){return String(t||"").replace(/\{my_email\}/g,st.myEmail||"my email")}
+function c9InviteCardHTML(x,i){var txt=c9InvText(x.text);return '<section class="card c9card"><div class="eyebrow">'+esc(x.title||"Send this")+'</div><p style="white-space:pre-wrap;font-size:14.5px;margin:0">'+esc(txt)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost" style="flex:1;text-align:center;text-decoration:none;font-size:15px;padding:10px" href="sms:?&amp;body='+encodeURIComponent(txt)+'">Text it</a><button class="btn ghost" style="flex:1;font-size:15px;padding:10px" data-c9iv="share" data-i="'+i+'">Share</button><button class="btn ghost" style="flex:1;font-size:15px;padding:10px" data-c9iv="copy" data-i="'+i+'">Copy</button></div></section>'}
+async function c9InvDo(m,i){var x=i==="onb"?(C9.onb&&C9.onb.invite):(C9.acts[c9Key()]||[])[+i];if(!x)return;var txt=c9InvText(x.text);
+ if(m==="share"&&navigator.share){try{await navigator.share({text:txt});return}catch(e){if(e&&e.name==="AbortError")return}}
+ try{await navigator.clipboard.writeText(txt);toast("Copied. Paste it in a text.")}catch(e){toast("Press and hold the text to copy it")}}
+function c9JrOn(){return !!(C9.status&&C9.status.journal)}
+function c9JrAllowed(){var a=A(),o=a&&jr[a.id];return !!(a&&c9Ok()&&lvOf(a)!=="rookie"&&o&&o.self)}
+function c9JrRowHTML(){if(!c9JrAllowed())return '';var on=c9JrOn();return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap"><span style="font-size:13.5px">Let Coach Noah read my journal<br><small class="muted">Helps it coach you through the ups and downs. Never shown to parents or coaches.</small></span><div class="seg"><button data-c9="jr" data-v="1" aria-pressed="'+on+'">On</button><button data-c9="jr" data-v="0" aria-pressed="'+!on+'">Off</button></div></div>'}
+function c9JrOfferHTML(){if(c9JrOn())return '';return '<section class="card c9card"><div class="eyebrow">Your journal</div><p style="margin:0;font-size:14.5px">Want Coach Noah to read your Gratitude + Daily Download? It helps it see how you\'re really doing and coach you through the ups and downs. It stays between you and Coach Noah: never shown to parents or coaches. Turn it off anytime.</p><button class="btn" data-c9="jron">Let Coach Noah read my journal</button></section>'}
+async function c9JournalSet(on){try{if(LIVE){var r=await sb.from("ai_consent").update({journal:!!on}).eq("user_id",st.me);if(r.error)throw r.error}else lsSet("nm9-c9-jr",on?1:0);C9.status=C9.status||{};C9.status.journal=!!on;toast(on?"Coach Noah can read your journal. It stays between you two.":"Your journal is private from Coach Noah again");return true}catch(e){console.error(e);toast("Couldn't save. Try again.");return false}}
+var _c9JC=nm9JCardHTML;nm9JCardHTML=function(){var h=_c9JC.apply(this,arguments);try{if(h){var x=c9JrRowHTML();if(x)h=h.replace(/<\/section>$/,x+'</section>')}}catch(e){}return h};
+async function c9NotesLoad(op,i){var a=A(),el=document.getElementById("c9notes");if(!a)return;try{var r=await c9Call({mode:"notes",athlete_id:a.id,op:op||"list",i:i});C9.notes[a.id]=r.items||[]}catch(e){C9.notes[a.id]=null;if(el)el.innerHTML='<p class="muted">'+esc(c9Err(e))+'</p>';return}c9NotesFill()}
+function c9NotesFill(){var a=A(),el=document.getElementById("c9notes");if(!a||!el)return;var L=C9.notes[a.id];if(!L){el.innerHTML='<p class="muted">Loading&hellip;</p>';return}
+ el.innerHTML=L.length?L.map(function(n,i){return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><span style="font-size:14px">'+esc(n.t)+(n.d?' <small class="muted">('+esc(n.d)+')</small>':'')+'</span><button class="btn ghost" data-c9nd="'+i+'" style="width:auto;padding:4px 10px;font-size:12px" aria-label="Delete">&times;</button></div>'}).join('')+'<button class="link" data-c9="notesclr" style="margin-top:8px">Clear all</button>':'<p class="muted" style="font-size:13.5px">Nothing yet. As you chat, Coach Noah saves short notes here (what drives you, big dates) so it can coach you better. Delete anything anytime.</p>'}
+function c9Team(){var a=A();if(!a)return null;var L=axList[a.id]||null,r=myRole();
+ return {athletes:(st.aths||[]).map(function(z){return z.name}),logins:L?{athlete:L.some(function(x){return x.role==="athlete"}),parent:L.filter(function(x){return x.role==="parent"}).length,coach:L.filter(function(x){return x.role==="coach"}).length}:null,can_manage:r!=="athlete",can_add:!!st.fam}}
+function c9OnbStart(){C9.onb=lsGet(c9OnbKey())||{msgs:[],replies:[],setup:null};C9.err=null;st.view="c9onb";renderC9Onb();if(!C9.onb.msgs.length)c9OnbSend(C9_KICK_ONB,true)}
+async function c9OnbSend(text,hidden){var o=C9.onb;if(!o||C9.busy||!text)return;
+ o.msgs.push({role:"user",content:text,hidden:!!hidden});o.replies=[];C9.busy=true;C9.err=null;C9.draft="";renderC9Onb();
+ try{var r=await c9Call({mode:"onboard",athlete_id:o.aid||undefined,viewer:o.aid?o.viewer:undefined,messages:o.msgs.map(function(m){return {role:m.role,content:m.content}})});
+  o.msgs.push({role:"assistant",content:r.text||"",crisis:!!r.crisis});o.replies=r.replies||[];if(r.setup)o.setup=r.setup;if(r.invite)o.invite=r.invite;if(r.offer_journal)o.offerJ=1}
+ catch(e){o.msgs.pop();C9.err={t:c9Err(e),retry:text,hidden:hidden,onb:1};if(!hidden)C9.draft=text}
+ C9.busy=false;lsSet(c9OKey(o),o);if(st.view==="c9onb")renderC9Onb()}
+function c9Bubbles(msgs){return msgs.filter(function(m){return !c9Hidden(m)}).map(function(m){var t=m.role==="assistant"?c9Strip(m.content):m.content;return t?'<div class="c9b '+(m.role==="user"?'me':'ai')+'">'+c9Fmt(t)+'</div>':''}).join('')}
+function c9ErrHTML(){return C9.err?'<div class="c9err"><span>'+esc(C9.err.t)+'</span><button class="link" data-c9="retry">Try again</button></div>':''}
+function c9ChipsHTML(r){return r&&r.length&&!C9.busy?'<div class="chips c9chips">'+r.map(function(x){return '<button class="chip" data-c9r="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>':''}
+function c9Composer(ph){return '<div class="c9in"><textarea id="c9t" rows="1" maxlength="1500" placeholder="'+esc(ph)+'" aria-label="Message Coach Noah">'+esc(C9.draft||"")+'</textarea>'+(c9Rec()&&!NATIVE?'<button class="c9mic" data-c9="mic" aria-label="Talk instead of typing"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>':'')+'<button class="c9send" data-c9="send" aria-label="Send">&#10148;</button></div>'}
+function renderC9Onb(){var o=C9.onb;if(!o){renderC9SetupChoice();return}
+ if(o.aid){var a=A();if(!a||a.id!==o.aid){C9.onb=null;go("ath");return}var n=esc(String(a.name||"").split(" ")[0]);
+  root.innerHTML=header()+'<section class="hero" style="grid-template-columns:1fr;padding-bottom:4px"><div><div class="eyebrow">Coach Noah &middot; '+(o.viewer==="parent"?'Review with you &middot; '+n:'Your review &middot; '+n)+'</div><h1 style="font-size:30px">Let\'s make sure it\'s on point.</h1><p class="muted" style="font-size:14px">Coach Noah walks through what\'s set up, piece by piece. Nothing changes until you tap Apply. Coach Noah is an AI.</p></div></section>'+
+  '<div class="c9msgs">'+c9Bubbles(o.msgs)+(C9.busy?c9Typing():'')+c9ErrHTML()+'</div>'+
+  (o.offerJ&&!C9.busy&&c9JrAllowed()?c9JrOfferHTML():'')+(o.setup&&!C9.busy?c9UpdHTML(o.setup):'')+c9ChipsHTML(o.replies)+
+  c9Composer(o.setup?"Want to change something? Tell Coach Noah":"Type your answer")+
+  '<div class="row2"><button class="btn ghost" data-c9="inexit">Finish later</button><button class="btn ghost" data-c9="inrestart">Start over</button></div>'+foot();
+  c9Scroll();return}
+ root.innerHTML=c9BareHead()+'<section class="hero" style="grid-template-columns:1fr;padding-bottom:4px"><div><div class="eyebrow">Setup &middot; Coach Noah</div><h1 style="font-size:30px">Let\'s build your standard.</h1><p class="muted" style="font-size:14px">Coach Noah is an AI. Answer in your own words or tap a button.</p></div></section>'+
+ '<div class="c9msgs">'+c9Bubbles(o.msgs)+(C9.busy?c9Typing():'')+c9ErrHTML()+'</div>'+
+ (o.invite&&!o.setup&&!C9.busy?c9InviteCardHTML(o.invite,"onb")+'<button class="btn" data-c9="recheck">I\'ve been added: check again</button>':'')+
+ (o.setup&&!C9.busy?c9PlanHTML(o.setup):'')+c9ChipsHTML(o.replies)+
+ c9Composer(o.setup?"Want to change something? Tell Coach Noah":"Type your answer")+
+ '<button class="link" data-c9="form" style="align-self:center;font-size:13px">Use the quick form instead</button>'+foot();
+ c9Scroll()}
+function c9PlanHTML(s){if(s.who==="update")return c9UpdHTML(s);var lvk=s.who==="adult"?"pro":(s.grad_year?autoLevel({grad_year:s.grad_year}):(s.who==="self"?"pro":"varsity"));
+ var GL={year:"1-year",q:"90-day",m:"30-day"};
+ var gl=(s.goals||[]).map(function(g){return '<li>'+esc(GL[g.level]||g.level)+': '+esc(g.title)+(g.kind==="num"&&g.target_val!=null?' ('+esc(fmtV(g.start_val,g.unit))+' &rarr; '+esc(fmtV(g.target_val,g.unit))+')':'')+'</li>'}).join('');
+ return '<section class="card c9card c9plan"><div class="eyebrow">Your plan &middot; check it, then start</div>'+
+ '<div class="dim-h"><div><h3>'+esc(s.athlete_name||"")+'</h3><small>'+(s.who==="adult"?'My Standard':esc([s.sport,s.position].filter(Boolean).join(' · ')))+(s.grad_year?' &middot; Class of '+s.grad_year:'')+'</small></div>'+lvBadge(lvk)+'</div>'+
+ ((s.more_athletes||[]).length?'<div><b>Also adding</b><p class="muted">'+s.more_athletes.map(function(x){return esc(x.name)+(x.sport?' ('+esc(x.sport)+(x.grad_year?' &middot; '+x.grad_year:'')+')':'')}).join(', ')+'. Set up their goals later with Coach Noah.</p></div>':'')+
+ (s.why?'<div><b>Why</b><p class="muted">'+esc(s.why)+(s.means?' &middot; '+esc(s.means):'')+'</p></div>':'')+
+ (gl?'<div><b>Goals</b><ul class="c9ul">'+gl+'</ul></div>':'')+
+ ((s.am_routine||[]).length?'<div><b>Morning routine</b><p class="muted">'+s.am_routine.map(esc).join(' &middot; ')+'</p></div>':'')+
+ ((s.pm_routine||[]).length?'<div><b>Night routine</b><p class="muted">'+s.pm_routine.map(esc).join(' &middot; ')+'</p></div>':'')+
+ ((s.training||[]).length?'<div><b>Training standard</b><p class="muted">'+s.training.map(function(t){return esc(t.title)+' ('+c9Days(t.days)+')'}).join(' &middot; ')+'</p></div>':'')+
+ '<p class="muted">Daily Word: '+(s.daily_word?'On':'Off')+' &middot; Alerts: '+c9Time(s.am_at)+' and '+c9Time(s.pm_at)+'</p>'+
+ c9InvFieldsHTML(s)+
+ (s.who==="parent"||s.who==="coach"?'<label class="f">Create a 4-digit '+(s.who==="coach"?'coach':'parent')+' PIN (keeps the Parent / Coach view yours)<input type="tel" id="c9pin" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="&bull;&bull;&bull;&bull;"></label>':'')+
+ (s.who==="self"?'<label class="f" style="display:flex;flex-direction:row;gap:10px;align-items:center"><input type="checkbox" id="c9s16" style="width:22px;height:22px;flex:none;margin:0"> I\'m 16 or older and setting up my own account</label>':'')+
+ '<button class="btn" data-c9="apply">Start Day 1</button></section>'}
+function c9InvFieldsHTML(s){var L=s.invites||[];if(!L.length)return '';var RN={athlete:"own login",parent:"Parent",coach:"Coach"};
+ return '<div><b>Logins</b><p class="muted" style="font-size:13px;margin:4px 0 8px">Each person signs in with their own email and sees their athlete. Leave any blank to add later in Settings.</p>'+L.map(function(x,i){var who=x.role==="athlete"?esc((x.athlete&&x.athlete!=="all"?x.athlete:s.athlete_name)||"Athlete")+'\'s own login':esc(x.label||RN[x.role])+' ('+RN[x.role]+(x.athlete&&x.athlete!=="all"?' for '+esc(x.athlete):'')+')';
+  return '<label class="f">'+who+'<input type="email" id="c9inv-'+i+'" inputmode="email" autocomplete="off" placeholder="name@email.com"></label>'}).join('')+'</div>'}
+function c9EmailOK(e){return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)}
+async function c9Grant(aid,email,role){try{if(!LIVE)throw {preview:1};var r=await sb.from("athlete_access").insert({athlete_id:aid,email:email,role:role,invited_by:st.me});if(r.error)throw r.error;return 1}
+ catch(e){if(e&&e.preview){var l2=lsGet("nm9-ax-"+aid)||[];if(!l2.some(function(z){return z.email===email})){l2.push({email:email,role:role});lsSet("nm9-ax-"+aid,l2)}return 1}if(/duplicate/i.test((e&&e.message)||""))return 0;throw e}}
+async function c9Apply(btn){var s=C9.onb&&C9.onb.setup;if(!s)return;var who=s.who;
+ if(!s.athlete_name){toast("Tell Coach Noah the first name first");return}
+ var mgr=who==="parent"||who==="coach",pin=mgr?(($("#c9pin")||{}).value||"").trim():"";
+ if(who==="coach"&&s.grad_year&&autoLevel({grad_year:s.grad_year})==="rookie"){toast("Athletes under 13: a parent sets them up, then adds you as Coach");return}
+ var inv=(s.invites||[]).map(function(x,i){return {x:x,em:((($("#c9inv-"+i)||{}).value)||"").trim().toLowerCase()}});
+ for(var iv=0;iv<inv.length;iv++){if(inv[iv].em&&!c9EmailOK(inv[iv].em)){toast("Check the email for "+(inv[iv].x.label||inv[iv].x.role));var ie=$("#c9inv-"+iv);if(ie)ie.focus();return}}
+ if(mgr&&!/^\d{4}$/.test(pin)){toast("Create a 4-digit "+(who==="coach"?"coach":"parent")+" PIN");var pe=$("#c9pin");if(pe)pe.focus();return}
+ if(who==="self"){if(!(($("#c9s16")||{}).checked)){toast("Check the 16+ box, or have a parent set it up");return}if(s.grad_year&&autoLevel({grad_year:s.grad_year})==="rookie"){toast("Under 16? A parent or coach sets up the account");return}}
+ btn.disabled=true;btn.textContent="Building your standard…";
+ try{
+  await DB.saveFamily(mgr?{parent_name:s.parent_name||(who==="coach"?"Coach":"Parent"),pin_hash:await sha(pin)}:{parent_name:s.athlete_name});
+  var ath={name:s.athlete_name,sport:who==="adult"?"My Standard":(s.sport||null),grad_year:who==="adult"?null:(s.grad_year||null),start_date:dk(today)};
+  if(!mgr)ath.level=who==="adult"?"pro":(ath.grad_year?autoLevel(ath):"pro");
+  var nat=await DB.addAthlete(ath);
+  st.aths=[nat];st.cur=nat.id;try{st.fam=await DB.family()}catch(e){}
+  var extra={am_at:s.am_at||"06:00",pm_at:s.pm_at||"20:00",daily_word:!!s.daily_word};if(s.why)extra.why=s.why;
+  try{await DB.updateAthlete(nat.id,extra)}catch(e){}
+  try{await DB.updateAthlete(nat.id,{position:s.position||null,ai_profile:{source:"coach_noah_setup",at:new Date().toISOString(),who:who,means:s.means||undefined,cost:s.cost||undefined}})}catch(e){}
+  Object.assign(nat,extra);lsSet("nm9-al-"+nat.id,{am:extra.am_at,pm:extra.pm_at});lsSet("nm9-times-ok-"+nat.id,1);lsSet("nm9-dw-"+nat.id,s.daily_word?1:0);
+  await loadAthlete();
+  var made={};var c=cyc();
+  for(var lvI=0;lvI<3;lvI++){var lvl=["year","q","m"][lvI];var gs=(s.goals||[]).filter(function(g){return g.level===lvl});
+   for(var gi=0;gi<gs.length;gi++){var g=gs[gi],up=lvl==="q"?made.year:lvl==="m"?(made.q||made.year):null;
+    var row={level:lvl,title:g.title,area:g.area||"physical",parent_id:up||null,kind:g.kind,unit:null,start_date:dk(today),due_date:dk(c.end[lvl]),done:false,history:[]};
+    if(g.kind==="num"&&g.start_val!=null&&g.target_val!=null&&!isNaN(+g.start_val)&&!isNaN(+g.target_val)){row.unit=g.unit||null;row.start_val=+g.start_val;row.target_val=+g.target_val;row.current_val=+g.start_val;row.history=[{d:dk(today),v:+g.start_val}]}else{row.kind="done";row.start_val=null;row.target_val=null;row.current_val=null}
+    try{var sg=await DB.saveGoal(row);st.goals.push(sg);if(!made[lvl])made[lvl]=sg.id}catch(e){console.error(e)}}}
+  var addC=async function(title,kind,days){try{st.chores.push(await DB.saveChore({title:title,days:days||ALLD.slice(),kind:kind,added_by:s.athlete_name}))}catch(e){console.error(e)}};
+  for(var i1=0;i1<(s.am_routine||[]).length;i1++)await addC(s.am_routine[i1],"am");
+  for(var i2=0;i2<(s.pm_routine||[]).length;i2++)await addC(s.pm_routine[i2],"pm");
+  for(var i3=0;i3<(s.training||[]).length;i3++)await addC(s.training[i3].title,"train",s.training[i3].days);
+  lsSet("nm9-lv-"+nat.id,lvOf(nat));lsSet("nm9-intro-"+nat.id,1);lsSet("nm9-c9-intro-"+(st.myEmail||""),1);lsSet(c9RevKey(nat),1);
+  var made2=[nat],skipped=0;
+  if(mgr){for(var mi=0;mi<(s.more_athletes||[]).length;mi++){var mx=s.more_athletes[mi];if(who==="coach"&&mx.grad_year&&autoLevel({grad_year:mx.grad_year})==="rookie"){skipped++;continue}
+   try{var na=await DB.addAthlete({name:mx.name,sport:mx.sport||null,grad_year:mx.grad_year||null,start_date:dk(today)});if(mx.position){try{await DB.updateAthlete(na.id,{position:mx.position})}catch(e){}}lsSet("nm9-lv-"+na.id,lvOf(na));made2.push(na)}catch(e){console.error(e)}}}
+  var gN=0;for(var ij=0;ij<inv.length;ij++){var it=inv[ij];if(!it.em)continue;var nm=c9N(it.x.athlete),tg=made2.filter(function(z){return c9N(z.name)===nm});
+   if(it.x.role==="athlete"&&!tg.length)tg=[nat];if(!tg.length)tg=made2;
+   for(var tj=0;tj<tg.length;tj++){try{gN+=await c9Grant(tg[tj].id,it.em,it.x.role)}catch(e){console.error(e)}}}
+  try{localStorage.removeItem(c9OnbKey())}catch(e){}
+  C9.onb=null;st.view="ath";await boot();toast(skipped?"Day 1. Athletes under 13: their parents set them up and add you as Coach.":gN?"Day 1. Let's go. Logins are ready: they sign in with their email.":"Day 1. Let's go.")}
+ catch(e){console.error(e);btn.disabled=false;btn.textContent="Start Day 1";toast("Couldn't finish setup. Check your signal and try again.")}}
+
+/* ---------- Coach chat ---------- */
+async function c9Load(){var a=A(),k=c9Key();if(C9.loaded[k])return;C9.loaded[k]=1;
+ if(!LIVE){C9.msgs[k]=lsGet("nm9-c9-m-"+k)||[];return}
+ try{var r=await sb.from("ai_messages").select("id,role,content").eq("athlete_id",a.id).eq("thread",C9.viewer==="parent"?"parent":"coach").order("id",{ascending:false}).limit(40);C9.msgs[k]=(r.data||[]).reverse()}catch(e){C9.msgs[k]=[]}}
+function c9Starters(){var a=A(),n=String((a&&a.name)||"").split(" ")[0];
+ if(C9.viewer==="parent")return ["How is "+n+" doing this week?","What should I ask tonight?","Help me link a parent or coach","How do I handle a slump?","How does the parent view work?"];
+ var s=["Plan my week","I'm behind on a goal","Today was rough","Get me ready for my game","How do I use the app?"];if(c9Todo().length)s.unshift("Help me finish setting up");return s.slice(0,5)}
+function c9GreetHTML(){var a=A(),n=esc(String((a&&a.name)||"").split(" ")[0]);
+ return '<div class="c9b ai">'+(C9.viewer==="parent"?'Hey. I\'m Coach Noah. I can see '+n+'\'s check-ins, goals and routines. Ask me how '+n+' is doing, or how to support them this week.':'Hey '+n+'. I\'m Coach Noah, your AI coach. Ask me anything: your goals, a slump, a big game, or how to use the app. What\'s on your mind?')+'</div>'}
+function c9ActsHTML(list){if(!list||!list.length||C9.busy)return '';var GL={year:"1-year goal",q:"90-day goal",s:"60-day goal",m:"30-day goal",w:"This week's goal",d:"Today's goal"};
+ return '<div class="c9acts">'+list.map(function(x,i){var t,sub;
+  if(x.type==="goal"){t=x.title;sub=GL[x.level]+(x.kind==="num"&&x.target_val!=null?' · '+fmtV(x.start_val,x.unit)+' → '+fmtV(x.target_val,x.unit):'')}
+  else if(x.type==="step"){t=x.title;sub=(x.routine==="am"?"Morning":"Night")+" routine step"}
+  else if(x.type==="train"){t=x.title;sub="Training standard · "+c9Days(x.days)}
+  else if(x.type==="athlete"){t=x.title;sub="New athlete"+(x.sport?" · "+x.sport:"")+(x.grad_year?" · Class of "+x.grad_year:"")}
+  else if(x.type==="invite"){return c9InviteCardHTML(x,i)}
+  else if(x.type==="journal"){return x.done||c9JrOn()?'':(c9JrAllowed()?c9JrOfferHTML():'')}
+  else if(x.type==="access"){var RN={athlete:"Athlete",parent:"Parent",coach:"Coach"},an=String((A()&&A().name)||"").split(" ")[0];
+   return '<div class="c9act'+(x.done?' done':'')+'"><div style="flex:1;min-width:0"><b>'+esc(x.title)+'</b><small>'+RN[x.role]+' login &middot; '+(x.scope==="all"&&x.role!=="athlete"?'all my athletes':esc(an))+'</small>'+(x.done?'':'<input type="email" id="c9ax-'+i+'" inputmode="email" autocomplete="off" placeholder="Their email" style="margin-top:8px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2,#101a26);color:inherit;font:inherit;font-size:16px">')+'</div><button data-c9a="'+i+'"'+(x.done?' disabled':'')+'>'+(x.done?'Added ✓':'Give access')+'</button></div>'}
+  else{return '<button class="btn ghost" data-c9a="'+i+'" style="font-size:16px;padding:12px">'+esc(x.label||"Open")+' &rarr;</button>'}
+  return '<div class="c9act'+(x.done?' done':'')+'"><div><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><button data-c9a="'+i+'"'+(x.done?' disabled':'')+'>'+(x.done?'Added ✓':'Add')+'</button></div>'}).join('')+'</div>'}
+function renderC9Chat(){var a=A();if(!a){go("ath");return}
+ if(!C9.status){root.innerHTML=header()+'<div class="center"><p class="muted">Loading Coach Noah&hellip;</p></div>'+foot();c9St().then(function(){if(st.view==="c9")renderC9Chat()});return}
+ if(!c9On()){root.innerHTML=header()+'<div class="center"><div class="eyebrow">Coach Noah</div><h1>Almost here.</h1><p class="muted">Coach Noah is being switched on. Check back soon.</p><button class="btn ghost" data-act="ath">Back</button></div>'+foot();return}
+ if(!c9Ok()){C9.after="c9";st.view="c9consent";renderC9Consent();return}
+ if(C9.viewer!=="parent"&&!c9AthAllowed(a)){root.innerHTML=header()+'<div class="center"><div class="eyebrow">Coach Noah</div><h1>'+(a.ai_mode==="off"?'Coach Noah is off.':'Ask a parent.')+'</h1><p class="muted">'+(a.ai_mode==="off"?'A parent turned Coach Noah off for '+esc(a.name)+'. They can turn it back on in the Parent / Coach tab.':'For Rookie athletes, a parent turns Coach Noah on in the Parent / Coach tab.')+'</p><button class="btn ghost" data-act="ath">Back</button></div>'+foot();return}
+ var k=c9Key(),m=C9.msgs[k];
+ if(!m){root.innerHTML=header()+'<div class="center"><p class="muted">Loading Coach Noah&hellip;</p></div>'+foot();c9Load().then(function(){if(st.view==="c9")renderC9Chat()});return}
+ var vis=m.filter(function(x){return !c9Hidden(x)}),n=esc(String(a.name||"").split(" ")[0]);
+ root.innerHTML=header()+athSwitch()+'<section class="hero" style="grid-template-columns:1fr;padding-bottom:4px"><div><div class="eyebrow">Coach Noah &middot; '+(C9.viewer==="parent"?'Parent / Coach &middot; about '+n:n+' &middot; '+L0().n)+'</div><h1 style="font-size:30px">'+(C9.viewer==="parent"?'Your coaching assistant':'Your AI coach')+'</h1><p class="muted" style="font-size:13.5px">Private to your login. Coach Noah is an AI and can make mistakes.</p></div></section>'+
+ '<div class="c9msgs">'+(vis.length?c9Bubbles(m):c9GreetHTML())+(C9.busy?c9Typing():'')+c9ErrHTML()+'</div>'+
+ c9ActsHTML(C9.acts[k])+c9ChipsHTML(C9.reps[k]&&C9.reps[k].length?C9.reps[k]:(vis.length?[]:c9Starters()))+c9Composer("Message Coach Noah")+
+ '<button class="link" data-c9="intake" style="align-self:center;font-size:13.5px">'+(C9.viewer==="parent"?'Review '+n+'\'s setup with Coach Noah':'Full setup with Coach Noah')+' &rarr;</button>'+
+ '<div class="row2"><button class="btn ghost" data-act="'+(C9.viewer==="parent"?'par':'ath')+'">Back</button><button class="btn ghost" data-c9="clear">Clear chat</button></div>'+foot();
+ c9Scroll();
+ if((C9.viewer==="parent"||myRole()!=="athlete")&&!(a.id in axList)){axList[a.id]=null;axLoad(a.id).catch(function(){})}
+ if(C9.viewer!=="parent"&&!vis.length&&(!C9.kick||C9.kick==="walk"||C9.kick==="hello")&&c9ReviewDue()){C9.kick=null;c9IntakeStart();return}
+ if(C9.kick){var kk=C9.kick;C9.kick=null;c9Send(({walk:C9_KICK_WALK,parent:C9_KICK_PARENT,linked:C9_KICK_LINKED,am:C9_KICK_AM,mid:C9_KICK_MID})[kk]||C9_KICK_HELLO,true)}}
+async function c9Send(text,hidden){var k=c9Key(),a=A();if(!text||C9.busy||!a)return;
+ C9.msgs[k]=C9.msgs[k]||[];C9.msgs[k].push({role:"user",content:hidden?"[app] "+text:text});C9.acts[k]=[];C9.reps[k]=[];C9.busy=true;C9.err=null;C9.draft="";
+ if(st.view==="c9")renderC9Chat();
+ try{var r=await c9Call({mode:"coach",athlete_id:a.id,message:text,hidden:!!hidden,viewer:C9.viewer,setup_todo:c9Todo(),team:c9Team()});
+  C9.msgs[k].push({role:"assistant",content:r.text||""});C9.acts[k]=r.actions||[];C9.reps[k]=r.replies||[];if(r.focus){lsSet("nm9-c9-focus-"+a.id+"-"+dk(today),r.focus);toast("Focus locked: "+r.focus)}if(!LIVE)lsSet("nm9-c9-m-"+k,C9.msgs[k])}
+ catch(e){C9.msgs[k].pop();C9.err={t:c9Err(e),retry:text,hidden:hidden};if(!hidden)C9.draft=text}
+ C9.busy=false;if(st.view==="c9")renderC9Chat()}
+function c9Open(s){var a=A();
+ if(s==="goal_finder"){fd={step:0,areas:[],ai:0,picks:{},cur:{},why:(a.why||""),keep:{}};go("finder");return}
+ if(s==="routine_am"||s==="routine_pm"){st.rk=s==="routine_am"?"am":"pm";rf={title:""};go("rt");return}
+ if(s==="alerts"){lsSet("nm9-times-ok-"+a.id,1);go("menu");setTimeout(function(){var el=document.getElementById("al-am");if(el){el.scrollIntoView({block:"center"});el.focus()}},200);return}
+ if(s==="family"){go("menu");setTimeout(function(){var hs=document.querySelectorAll("#nm9app h2");for(var i=0;i<hs.length;i++){if(/Logins/.test(hs[i].textContent)){hs[i].scrollIntoView({block:"start"});var inp=hs[i].parentNode.querySelector("input");if(inp)inp.focus();break}}},250);return}
+ if(s==="journal"){var o=jr[a.id];go(o&&o.self?"jrnl":"ath");return}
+ if(s==="intake"){c9IntakeStart();return}
+ if(s==="parent_view"){go("par");return}
+ if(s==="add_athlete"){go("menu");setTimeout(function(){var ds=document.querySelectorAll("#nm9app details");for(var i=0;i<ds.length;i++){var sm=ds[i].querySelector("summary");if(sm&&/Add another athlete/.test(sm.textContent)){ds[i].open=true;ds[i].scrollIntoView({block:"center"});var inp=ds[i].querySelector("input");if(inp)inp.focus();break}}},250);return}
+ go(({goals:"goals",training:"train",gpa:"gpa",mindset:"mind",settings:"menu",today:"ath"})[s]||"ath")}
+async function c9Act(i,btn){var k=c9Key(),x=(C9.acts[k]||[])[i];if(!x||x.done)return;
+ if(x.type==="open"){c9Open(x.screen);return}
+ btn.disabled=true;
+ try{
+  if(x.type==="goal"){var lvl=LV[x.level]?x.level:"m",ups=upGoals(lvl);
+   var row={level:lvl,title:x.title,area:x.area||"physical",parent_id:ups.length?ups[0].id:null,kind:x.kind,unit:null,start_date:dk(today),due_date:dk(cyc().end[lvl]),done:false,history:[]};
+   if(x.kind==="num"&&x.start_val!=null&&x.target_val!=null&&!isNaN(+x.start_val)&&!isNaN(+x.target_val)){row.unit=x.unit||null;row.start_val=+x.start_val;row.target_val=+x.target_val;row.current_val=+x.start_val;row.history=[{d:dk(today),v:+x.start_val}]}else{row.kind="done";row.start_val=null;row.target_val=null;row.current_val=null}
+   if(curGoals(lvl).length>=LV[lvl].max){toast("You already have "+LV[lvl].max+" "+LV[lvl].n+"s. Finish or remove one first.");btn.disabled=false;return}
+   st.goals.push(await DB.saveGoal(row));toast("Goal added")}
+  else if(x.type==="step"){if(listOf(x.routine).some(function(c){return c.title===x.title})){toast("Already in your routine")}else{st.chores.push(await DB.saveChore({title:x.title,days:ALLD.slice(),kind:x.routine,added_by:A().name}));toast("Added to your "+(x.routine==="am"?"morning":"night")+" routine")}}
+  else if(x.type==="train"){st.chores.push(await DB.saveChore({title:x.title,days:x.days&&x.days.length?x.days:ALLD.slice(),kind:"train",added_by:A().name}));toast("Added to your training standard")}
+  else if(x.type==="athlete"){if(!st.fam&&LIVE){toast("Only the account owner can add athletes");btn.disabled=false;return}
+   var na=await DB.addAthlete({name:x.title,sport:x.sport||null,grad_year:x.grad_year||null,start_date:dk(today)});if(x.position){try{await DB.updateAthlete(na.id,{position:x.position})}catch(e){}}
+   st.aths.push(na);toast(x.title+" added. Switch athletes with the name menu up top.")}
+  else if(x.type==="journal"){if(!(await c9JournalSet(true))){btn.disabled=false;return}}
+  else if(x.type==="access"){var inp=document.getElementById("c9ax-"+i),em=((inp&&inp.value)||"").trim().toLowerCase();
+   if(!c9EmailOK(em)){toast("Enter their email");if(inp)inp.focus();btn.disabled=false;return}
+   var cur=A(),mine=function(z){return !LIVE||z.family_id===st.me||(st.roles&&(st.roles[z.id]==="parent"||st.roles[z.id]==="coach"))};
+   var tg=x.scope==="all"&&x.role!=="athlete"?(st.aths||[]).filter(mine):[cur],got=0;
+   for(var ti=0;ti<tg.length;ti++){got+=await c9Grant(tg[ti].id,em,x.role);try{await axLoad(tg[ti].id)}catch(e){}}
+   toast(got?"Done. They sign in with "+em+" and see "+tg.map(function(z){return z.name}).join(", "):"That email already has access")}
+  x.done=1;keep(renderC9Chat)}
+ catch(e){console.error(e);btn.disabled=false;toast("Couldn't add that. Try again.")}}
+function c9Mic(btn){var R=c9Rec();if(!R){toast("Use the microphone on your keyboard to talk");return}
+ if(C9.rec){try{C9.rec.stop()}catch(e){}return}
+ var r=new R(),ta=document.getElementById("c9t"),base=ta?ta.value:"";r.lang="en-US";r.interimResults=true;r.continuous=false;
+ r.onresult=function(ev){var t="";for(var i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;if(ta){ta.value=(base?base+" ":"")+t;C9.draft=ta.value}};
+ r.onend=function(){C9.rec=null;btn.classList.remove("on")};r.onerror=function(){C9.rec=null;btn.classList.remove("on");toast("Couldn't hear you. Try again or type it.")};
+ C9.rec=r;btn.classList.add("on");try{r.start()}catch(e){C9.rec=null;btn.classList.remove("on")}}
+
+/* ---------- Coach Noah's day: morning focus, afternoon check, evening check-in chat ---------- */
+var C9_MILES=[3,7,14,21,30,45,60,90,100,150,200,250,300,365];
+function c9Focus(a){a=a||A();return a?lsGet("nm9-c9-focus-"+a.id+"-"+dk(today)):null}
+function c9AutoOK(a){a=a||A();var r=myRole();return !!a&&c9Ok()&&c9AthAllowed(a)&&r!=="parent"&&r!=="coach"&&lsGet("nm9-c9-auto-"+a.id)!==0}
+function c9TodayHTML(){var a=A();if(!a||!c9On())return '';var role=myRole();if(role==="parent"||role==="coach")return '';
+ var hid=+(lsGet("nm9-c9-hide-"+(st.myEmail||""))||0);
+ if(!c9Ok()){if(hid&&Date.now()<hid)return '';return '<section class="card c9card" id="c9today"><div class="dim-h"><div><div class="eyebrow">New &middot; Coach Noah</div><h3>Your AI accountability coach</h3></div><span class="c9dot">AI</span></div><p class="muted" style="font-size:14.5px">Checks you in by chat, holds you to your commitments, pushes you and celebrates every win.</p><div class="row2"><button class="btn" data-c9="consent" style="font-size:17px;padding:12px">Turn on Coach Noah</button><button class="btn ghost" data-c9="hide" style="font-size:17px;padding:12px">Not now</button></div></section>'}
+ if(!c9AthAllowed(a)){if(role==="owner"&&lvOf(a)==="rookie"&&a.ai_mode!=="off"&&!(hid&&Date.now()<hid))return '<section class="card c9card" id="c9today"><div class="eyebrow">Coach Noah &middot; parents</div><p class="muted" style="font-size:14.5px">Coach Noah is off for Rookie athletes until a parent turns it on.</p><div class="row2"><button class="btn ghost" data-act="par" style="font-size:16px;padding:12px">Parent / Coach tab</button><button class="btn ghost" data-c9="hide" style="font-size:16px;padding:12px">Hide</button></div></section>';return ''}
+ var r=C9.cache["m:"+a.id+":"+dk(today)],done=!!st.log[dk(today)],fo=c9Focus(a);
+ return '<section class="card c9card" id="c9today"><div class="dim-h"><div><div class="eyebrow">Coach Noah &middot; '+esc(today.toLocaleDateString(undefined,{weekday:"long"}))+'</div><h3>'+(done?'Checked in. Standard set.':r&&r.headline?esc(r.headline):r&&r.err?'Coach Noah':'&nbsp;')+'</h3></div><span class="c9dot">AI</span></div>'+
+ (!r?c9Skel():r.err?'<p class="muted" style="font-size:14.5px">'+esc(r.err)+'</p>':'<p>'+c9Fmt(r.message)+'</p>')+
+ (fo?'<p class="c9focus"><b>Your focus today:</b> '+esc(fo)+'</p>':(r&&r.focus?'<p class="c9focus"><b>Coach Noah\'s pick for today:</b> '+c9Fmt(r.focus)+'</p>':''))+
+ (done?'<button class="btn ghost" data-c9="open" style="font-size:17px;padding:12px">Talk to Coach Noah</button>':'<div class="row2"><button class="btn" data-c9="ci" style="font-size:17px;padding:12px">Check in with Coach Noah</button><button class="btn ghost" data-c9="open" style="font-size:17px;padding:12px">Talk to Coach Noah</button></div>')+'</section>'}
+function c9MorningLoad(){var a=A();if(!a)return;var key="m:"+a.id+":"+dk(today);if(C9.cache[key]||C9.cache[key+":p"])return;
+ var ls=lsGet("nm9-c9-"+key);if(ls){C9.cache[key]=ls;return}
+ C9.cache[key+":p"]=1;
+ c9Call({mode:"morning",athlete_id:a.id}).then(function(r){C9.cache[key]=r;lsSet("nm9-c9-"+key,r);c9TodayFill()}).catch(function(e){C9.cache[key]={err:c9Err(e)};c9TodayFill()})}
+function c9TodayFill(){var el=document.getElementById("c9today");if(el){var h=c9TodayHTML();if(h)el.outerHTML=h;else el.remove()}}
+function c9MaybeIntro(){var a=A();if(!a||!c9On()||st.view!=="ath")return;var role=myRole();
+ if(role==="parent"||role==="coach"){var lk="nm9-c9-linked-"+(st.myEmail||"");if(lsGet(lk))return;lsSet(lk,1);
+  if(c9Ok()){C9.viewer="parent";C9.kick="linked";setTimeout(function(){if(st.view==="ath")go("c9")},350)}else{C9.after="link";setTimeout(function(){if(st.view==="ath")go("c9consent")},350)}return}
+ if(c9Ok())return;if(role==="athlete"&&lvOf(a)==="rookie")return;
+ var k="nm9-c9-intro-"+(st.myEmail||"");if(lsGet(k))return;var o=jr[a.id];if(!o||o.self===null)return;try{if(nm9NeedStart())return}catch(e){}
+ lsSet(k,1);C9.after="c9";setTimeout(function(){if(st.view==="ath")go("c9consent")},350)}
+/* afternoon halfway check + evening check-in open on their own, once a day each */
+function c9Auto(){var a=A();if(!a||st.view!=="ath"||!c9AutoOK(a))return;var o=jr[a.id];if(!o||o.self===null)return;try{if(nm9NeedStart())return}catch(e){return}
+ var d=dk(today),h=new Date().getHours(),done=!!st.log[d],K=function(x){return "nm9-c9-"+x+"-"+a.id+"-"+d};
+ if(done)return;
+ if(h>=17){if(!lsGet(K("ciauto")))setTimeout(function(){if(st.view==="ath"&&!lsGet(K("ciauto"))&&!st.log[d]){lsSet(K("ciauto"),1);go("c9ci")}},450);return}
+ if(h>=12&&lsGet(K("am"))&&!lsGet(K("mid")))setTimeout(function(){if(st.view==="ath"&&!lsGet(K("mid"))){lsSet(K("mid"),1);C9.viewer="athlete";C9.kick="mid";go("c9")}},450)}
+var _c9RA=renderAth;renderAth=function(){_c9RA.apply(this,arguments);try{
+ var a=A();if(!a)return;
+ if(!C9.status){c9St().then(function(){if(st.view==="ath"&&c9On())keep(renderAth)});return}
+ if(!c9On())return;
+ var hero=root.querySelector("section.hero"),h=c9TodayHTML();if(hero&&h)hero.insertAdjacentHTML("afterend",h);
+ if(c9Ok()&&c9AthAllowed(a))c9MorningLoad();
+ c9MaybeIntro();c9Auto()}catch(e){console.error(e)}};
+/* morning: right after the gratitude, Coach Noah opens the day */
+var _c9SG=nm9StartGo;nm9StartGo=async function(btn){await _c9SG.apply(this,arguments);try{var a=A(),d=dk(today),k="nm9-c9-am-"+(a&&a.id)+"-"+d;
+ if(a&&st.startDone===d&&c9AutoOK(a)&&!lsGet(k)&&new Date().getHours()<17){lsSet(k,1);C9.viewer="athlete";if(c9ReviewDue()){setTimeout(c9IntakeStart,300);return}C9.kick="am";setTimeout(function(){go("c9")},300)}}catch(e){console.error(e)}};
+/* phone nudge at 3:30 PM from Coach Noah (iPhone + Android apps) */
+var _c9NF=nm9Notify;nm9Notify=async function(){await _c9NF.apply(this,arguments);try{var LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications,a=A();if(!LN||!a||!NATIVE)return;
+ var ids=[];for(var k=0;k<14;k++)ids.push({id:7300+k});await LN.cancel({notifications:ids});
+ if(!c9AutoOK(a))return;var p=await LN.checkPermissions();if(p.display!=="granted")return;
+ var nm=((a.name||"").trim().split(" ")[0])||"Champ",now=new Date(),list=[];
+ for(var i=0;i<14;i++){var t=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,15,30,0,0);if(t>now)list.push({id:7300+i,title:"Coach Noah: halfway check",body:"How's today's focus going, "+nm+"? Tap in and tell me.",schedule:{at:t,allowWhileIdle:true}})}
+ if(list.length)await LN.schedule({notifications:list})}catch(e){}};
+
+/* ---------- Check-in as a chat ---------- */
+function c9CiKey(a){return "nm9-c9-ci-"+a.id+"-"+dk(today)}
+function c9CiStart(){var a=A();if(!a){go("ath");return}
+ if(!c9Ok()){C9.after="ci";st.view="c9consent";renderC9Consent();return}
+ if(!c9AthAllowed(a)){C9.viewer="athlete";st.view="c9";renderC9Chat();return}
+ C9.ci=lsGet(c9CiKey(a))||{msgs:[],replies:[],rec:null};if(C9.ci.locked&&!st.log[dk(today)])C9.ci={msgs:[],replies:[],rec:null};
+ C9.err=null;C9.draft="";st.view="c9ci";renderC9Ci();if(!C9.ci.msgs.length)c9CiSend(C9_KICK_CI,true)}
+async function c9CiSend(text,hidden){var o=C9.ci,a=A();if(!o||C9.busy||!text||!a)return;
+ o.msgs.push({role:"user",content:text,hidden:!!hidden});o.replies=[];C9.busy=true;C9.err=null;C9.draft="";C9.draft="";renderC9Ci();
+ try{var r=await c9Call({mode:"checkin",athlete_id:a.id,dims:DIMS.map(function(d){return {k:d.k,n:d.n,s:d.s}}),messages:o.msgs.map(function(m){return {role:m.role,content:m.content}})});
+  o.msgs.push({role:"assistant",content:r.text||"",crisis:!!r.crisis});o.replies=r.replies||[];if(r.record)o.rec=c9CiFit(r.record)}
+ catch(e){o.msgs.pop();C9.err={t:c9Err(e),retry:text,hidden:hidden,ci:1};if(!hidden)C9.draft=text}
+ C9.busy=false;lsSet(c9CiKey(a),o);if(st.view==="c9ci")renderC9Ci()}
+function c9CiFit(rec){var c={},r={};DIMS.forEach(function(d){var x=(rec.checks&&rec.checks[d.k])||[];c[d.k]=d.s.map(function(_,i){return !!x[i]});var v=rec.rates&&rec.rates[d.k];if(v>=1&&v<=5)r[d.k]=v});
+ return {checks:c,rates:r,win:rec.win||"",commitment:rec.commitment||"",kept:rec.kept_yesterday,celebrate:rec.celebrate||"",effort:["full","most","box"].indexOf(rec.effort)>=0?rec.effort:null}}
+function c9CiCardHTML(rec){var miss=DIMS.filter(function(d){return !rec.rates[d.k]}).length;
+ return '<section class="card c9card"><div class="eyebrow">Today\'s check-in &middot; tap anything to change it</div>'+
+ DIMS.map(function(d){var cc=rec.checks[d.k]||[];return '<div class="c9cia"><div class="dim-h"><b>'+d.n+'</b><span class="sc num">'+(rec.rates[d.k]?scoreOf(rec,d.k)+'/100':'rate it')+'</span></div>'+
+  d.s.map(function(s0,i){return '<button class="c9k" data-c9cc="'+d.k+'" data-i="'+i+'" aria-pressed="'+!!cc[i]+'"><span class="box"></span>'+esc(s0)+'</button>'}).join('')+
+  '<div class="rate">'+[1,2,3,4,5].map(function(v){return '<button data-c9cr="'+d.k+'" data-v="'+v+'" aria-pressed="'+(rec.rates[d.k]===v)+'" aria-label="'+d.n+' '+v+' of 5">'+v+'</button>'}).join('')+'</div></div>'}).join('')+
+ '<label class="f">Win of the day<input type="text" id="c9win" maxlength="120" value="'+esc(rec.win||"")+'"></label>'+
+ (rec.effort?'<p class="c9focus"><b>Effort today:</b> '+({full:"100%",most:"Most of it",box:"Just checked the box"})[rec.effort]+'</p>':'')+
+ (rec.commitment?'<p class="c9focus"><b>Tomorrow\'s commitment:</b> '+esc(rec.commitment)+'</p>':'')+
+ '<button class="btn" data-c9="cilock">'+(miss?'Rate '+miss+' more to lock it in':'Lock it in &middot; '+dayScore(rec))+'</button></section>'}
+function renderC9Ci(){var a=A(),o=C9.ci;if(!a||!o){go("ath");return}
+ root.innerHTML=header()+athSwitch()+'<section class="hero" style="grid-template-columns:1fr;padding-bottom:4px"><div><div class="eyebrow">Check-in &middot; Coach Noah &middot; '+esc(String(a.name||"").split(" ")[0])+'</div><h1 style="font-size:30px">Let\'s check you in.</h1><p class="muted" style="font-size:13.5px">About 60 seconds. Answer in your own words or tap. Coach Noah is an AI.</p></div></section>'+
+ '<div class="c9msgs">'+c9Bubbles(o.msgs)+(C9.busy?c9Typing():'')+c9ErrHTML()+'</div>'+
+ (o.rec&&!C9.busy?c9CiCardHTML(o.rec):'')+c9ChipsHTML(o.replies)+c9Composer(o.rec?"Want to change something? Tell Coach Noah":"Type your answer")+
+ '<div class="row2"><button class="btn ghost" data-act="ath">Check in myself</button><button class="btn ghost" data-c9="cirestart">Start over</button></div>'+foot();
+ c9Scroll()}
+async function c9CiLock(btn){var a=A(),o=C9.ci,rec=o&&o.rec;if(!rec||!a)return;
+ var w=$("#c9win");if(w)rec.win=w.value.trim();
+ var miss=DIMS.filter(function(d){return !rec.rates[d.k]});if(miss.length){toast("Rate "+miss.map(function(d){return d.n}).join(", ")+" first");return}
+ var dr=fitChecks({day:dk(today),checks:JSON.parse(JSON.stringify(rec.checks)),rates:JSON.parse(JSON.stringify(rec.rates)),win:rec.win||""});dr.score=dayScore(dr);
+ btn.disabled=true;
+ try{await DB.saveCheckin(a.id,dr);st.log[dr.day]=JSON.parse(JSON.stringify(dr));st.draft=JSON.parse(JSON.stringify(dr));C9.lastRec={day:dr.day,aid:a.id,rec:rec};o.locked=1;lsSet(c9CiKey(a),o);st.view="ath";renderDone(dr.score)}
+ catch(e){console.error(e);btn.disabled=false;toast("Couldn't save. Check your signal.")}}
+
+/* ---------- Celebrations ---------- */
+function c9Confetti(){try{if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ var c=document.createElement("canvas"),dpr=window.devicePixelRatio||1;c.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999";document.body.appendChild(c);
+ var W=c.width=innerWidth*dpr,H=c.height=innerHeight*dpr,x=c.getContext("2d"),col=["#3ab4ff","#9bdcff","#e9c46a","#3ddc97","#ffffff"],P=[];
+ for(var i=0;i<150;i++)P.push({x:Math.random()*W,y:-Math.random()*H*.6,vx:(Math.random()-.5)*4*dpr,vy:(2+Math.random()*4)*dpr,r:(5+Math.random()*7)*dpr,a:Math.random()*6,va:(Math.random()-.5)*.3,c:col[i%col.length]});
+ var t0=Date.now();(function f(){var t=Date.now()-t0;x.clearRect(0,0,W,H);P.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.05*dpr;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.globalAlpha=Math.max(0,1-t/3000);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});if(t<3000)requestAnimationFrame(f);else c.remove()})()}catch(e){}}
+function c9CelHTML(t){return t?'<div class="c9cel"><i>Shout-out</i><span>'+c9Fmt(t)+'</span></div>':''}
+function c9LocalCel(score){var s=streak(),d=dk(today),prev=Object.keys(st.log).filter(function(k){return k<d}).map(function(k){var e=st.log[k];return e.score||dayScore(e)}).filter(function(v){return v!=null}),pb=prev.length>=3&&score>Math.max.apply(null,prev);
+ return C9_MILES.indexOf(s)>=0?s+"-day streak. That's the standard.":pb?"New personal best: "+score+". Keep raising the bar.":""}
+var _c9RD=renderDone;renderDone=function(score){_c9RD.apply(this,arguments);try{
+ var a=A();if(!c9Ok()||!c9AthAllowed(a))return;var role=myRole();if(role==="parent"||role==="coach")return;
+ var box=root.querySelector(".center");if(!box)return;var bk=box.querySelector('[data-act="ath"]');
+ var ins=function(h){if(bk)bk.insertAdjacentHTML("beforebegin",h);else box.insertAdjacentHTML("beforeend",h)};
+ var local=c9LocalCel(score),lr=(C9.lastRec&&C9.lastRec.day===dk(today)&&C9.lastRec.aid===a.id)?C9.lastRec.rec:null;C9.lastRec=null;
+ if(lr){var c0=lr.celebrate||local,cel=[lr.kept===true&&!/commit/i.test(c0)?"Commitment kept.":"",c0].filter(Boolean).join(" ");
+  ins('<section class="card c9card" id="c9fu" style="text-align:left;width:100%"><div class="eyebrow">Coach Noah</div>'+c9CelHTML(cel)+(lr.commitment?'<p class="c9focus"><b>Tomorrow\'s commitment:</b> '+c9Fmt(lr.commitment)+'</p><p class="muted" style="font-size:13.5px">Coach Noah will ask you about it tomorrow.</p>':'<p>Locked in. See you tomorrow.</p>')+'<button class="btn ghost" data-c9="open" style="font-size:17px;padding:12px">Talk to Coach Noah</button></section>');
+  if(cel)c9Confetti();return}
+ ins('<section class="card c9card" id="c9fu" style="text-align:left;width:100%"><div class="eyebrow">Coach Noah &middot; follow-up</div>'+c9CelHTML(local)+c9Skel()+'</section>');if(local)c9Confetti();
+ c9Call({mode:"followup",athlete_id:a.id}).then(function(r){var el=document.getElementById("c9fu");if(!el)return;var cel2=r.celebrate||local;
+  el.innerHTML='<div class="eyebrow">Coach Noah &middot; follow-up</div>'+c9CelHTML(cel2)+'<p>'+c9Fmt(r.message)+'</p><p><b>'+c9Fmt(r.question)+'</b></p>'+(r.fix?'<p class="c9focus"><b>Tomorrow\'s commitment:</b> '+c9Fmt(r.fix)+'</p>':'')+'<button class="btn ghost" data-c9="answer" style="font-size:17px;padding:12px">Answer Coach Noah</button>';
+  if(r.celebrate&&!local)c9Confetti();
+  var kk=a.id+":coach";delete C9.msgs[kk];C9.loaded[kk]=0}).catch(function(){var el=document.getElementById("c9fu");if(el&&!local)el.remove()})}catch(e){console.error(e)}};
+
+/* ---------- Parent / Coach view: weekly report + on/off for this athlete ---------- */
+function c9WkKey(){var a=A();return "w:"+a.id+":"+dk(today)+":"+(isPro()?"s":"p")}
+function c9ModeHTML(){var a=A();if(isPro()||myRole()==="athlete")return '';var rk=lvOf(a)==="rookie",on=rk?a.ai_mode==="on":a.ai_mode!=="off";
+ return '<div style="border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:14px">Coach Noah for '+esc(a.name)+(rk?'<br><small class="muted">Rookie: off until you turn it on</small>':'')+'</span><div class="seg"><button data-c9="aimode" data-v="on" aria-pressed="'+on+'">On</button><button data-c9="aimode" data-v="off" aria-pressed="'+!on+'">Off</button></div></div>'}
+function c9WeeklyInner(r){var a=A(),enc=!isPro()&&!!document.getElementById("enc");
+ var top='<div class="dim-h"><div><div class="eyebrow">Coach Noah &middot; '+(isPro()?'weekly review':'weekly report')+'</div><h3>'+(r&&r.headline?esc(r.headline):'&nbsp;')+'</h3></div><span class="c9dot">AI</span></div>';
+ if(!r)return top+c9Skel()+c9ModeHTML();
+ if(r.err)return top+'<p class="muted" style="font-size:14.5px">'+esc(r.err)+'</p><button class="btn ghost" data-c9="wkre">Try again</button>'+c9ModeHTML();
+ return top+'<p>'+c9Fmt(r.summary)+'</p>'+
+ (r.wins&&r.wins.length?'<div><b style="color:var(--good)">Going well</b><ul class="c9ul">'+r.wins.map(function(x){return '<li>'+c9Fmt(x)+'</li>'}).join('')+'</ul></div>':'')+
+ (r.watch&&r.watch.length?'<div><b style="color:var(--warn)">Worth watching</b><ul class="c9ul">'+r.watch.map(function(x){return '<li>'+c9Fmt(x)+'</li>'}).join('')+'</ul></div>':'')+
+ (r.ask_tonight?'<div class="note"><div class="eyebrow">'+(isPro()?'Ask yourself':'Ask tonight')+'</div><p>'+c9Fmt(r.ask_tonight)+'</p></div>':'')+
+ (enc&&r.note_draft?'<div><b>Suggested note</b><p class="muted" style="margin:4px 0 8px">&ldquo;'+esc(r.note_draft)+'&rdquo;</p><button class="btn ghost" data-c9="usenote" style="font-size:16px;padding:12px">Use this note</button></div>':'')+
+ '<div class="row2"><button class="btn ghost" data-c9="openp" style="font-size:16px;padding:12px">'+(isPro()?'Talk to Coach Noah':'Ask about '+esc(String(a.name||"").split(" ")[0]))+'</button><button class="btn ghost" data-c9="wkre" style="font-size:16px;padding:12px">Refresh</button></div>'+c9ModeHTML()}
+function c9WeeklyFill(){var el=document.getElementById("c9wk");if(el)el.innerHTML=c9WeeklyInner(C9.cache[c9WkKey()])}
+function c9WeeklyLoad(force){var a=A(),key=c9WkKey();if(!force&&(C9.cache[key]||C9.cache[key+":p"]))return;
+ if(force)delete C9.cache[key];C9.cache[key+":p"]=1;c9WeeklyFill();
+ c9Call({mode:"weekly",athlete_id:a.id,viewer:isPro()?"athlete":"parent",force:!!force}).then(function(r){C9.cache[key]=r;delete C9.cache[key+":p"];c9WeeklyFill()}).catch(function(e){C9.cache[key]={err:c9Err(e)};delete C9.cache[key+":p"];c9WeeklyFill()})}
+async function c9SetMode(v){var a=A();try{await DB.updateAthlete(a.id,{ai_mode:v});a.ai_mode=v;delete C9.cache["m:"+a.id+":"+dk(today)];toast("Coach Noah is "+(v==="on"?"on":"off")+" for "+a.name);keep(renderPar)}catch(e){console.error(e);toast("Couldn't save. Try again.")}}
+var _c9RP=renderPar;renderPar=function(){_c9RP.apply(this,arguments);try{
+ var a=A();if(!a)return;if(!C9.status){c9St().then(function(){if(st.view==="par"&&c9On())keep(renderPar)});return}
+ if(!c9On())return;var k=root.querySelector(".kpis");if(!k)return;
+ if(!c9Ok()){k.insertAdjacentHTML("afterend",'<section class="card c9card"><div class="dim-h"><div><div class="eyebrow">New &middot; Coach Noah</div><h3>'+(isPro()?'Get an AI weekly review':'Get an AI weekly report on '+esc(a.name))+'</h3></div><span class="c9dot">AI</span></div><p class="muted" style="font-size:14.5px">A plain-English summary of the week, what to watch, and what to ask tonight.</p><button class="btn ghost" data-c9="consentp">Turn on Coach Noah</button></section>');return}
+ k.insertAdjacentHTML("afterend",'<section class="card c9card" id="c9wk">'+c9WeeklyInner(C9.cache[c9WkKey()])+'</section>');
+ c9WeeklyLoad(false)}catch(e){console.error(e)}};
+
+/* ---------- Settings + header button ---------- */
+function c9AutoRowHTML(){var a=A();if(!a||!c9AthAllowed(a))return '';var on=lsGet("nm9-c9-auto-"+a.id)!==0;return '<div style="border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:14px">Coach Noah opens on its own<br><small class="muted">Morning focus, afternoon check, evening check-in, 3:30 PM nudge</small></span><div class="seg"><button data-c9="auto" data-v="1" aria-pressed="'+on+'">On</button><button data-c9="auto" data-v="0" aria-pressed="'+!on+'">Off</button></div></div>'}
+function c9SettingsHTML(){if(!c9On())return '';
+ return '<div class="card c9card"><div class="dim-h"><div><div class="eyebrow">AI coach</div><h2>Coach Noah</h2></div><span class="c9dot">AI</span></div>'+(c9Ok()?
+ '<p class="muted" style="font-size:14px;margin:0">On for this login. Coach Noah runs on Claude by Anthropic. It gets what you type plus first name, sport, level, goals, check-ins, routines and training list. Never your email, password, PIN or journal. Chats are private to your login.</p><div class="row2"><button class="btn ghost" data-c9="open">Open Coach Noah</button><button class="btn ghost" data-c9="clear">Clear my chats</button></div><button class="btn ghost" data-c9="intake">Full setup with Coach Noah</button>'+c9AutoRowHTML()+c9JrRowHTML()+'<details><summary class="link" data-c9="notes" style="cursor:pointer;list-style:none">What Coach Noah knows about '+(myRole()==="athlete"||A()&&lvOf(A())==="pro"?'me':esc(String((A()&&A().name)||"").split(" ")[0]))+' &#9662;</summary><div id="c9notes"><p class="muted">Loading&hellip;</p></div></details>'+'<button class="btn ghost" data-c9="off" style="color:#ff8a8a">Turn off Coach Noah</button>':
+ '<p class="muted" style="font-size:14px;margin:0">Your AI coach: setup help, a morning message, chat, check-in follow-ups and weekly reports. Off for this login.</p><button class="btn" data-c9="consent">Turn on Coach Noah</button>')+'</div>'}
+var _c9RM=renderMenu;renderMenu=function(){_c9RM.apply(this,arguments);try{
+ if(!C9.status){c9St().then(function(){if(st.view==="menu"&&c9On())renderMenu()});return}
+ var h=c9SettingsHTML();if(!h)return;var hs=root.querySelectorAll(".card h2"),tgt=null;
+ for(var i=0;i<hs.length;i++){if(/How it works/.test(hs[i].textContent)){tgt=hs[i].closest(".card");break}}
+ if(tgt)tgt.insertAdjacentHTML("beforebegin",h);else root.insertAdjacentHTML("beforeend",h)}catch(e){console.error(e)}};
+var _c9H=header;header=function(){var h=_c9H.apply(this,arguments);try{if(c9Ok()&&A())h=h.replace('<button class="icon" data-act="guide"','<button class="icon c9hb" data-c9="open" aria-label="Coach Noah">N</button><button class="icon" data-act="guide"')}catch(e){}return h};
+var _c9Go=go;go=function(v){if(v==="c9"||v==="c9consent"||v==="c9onb"||v==="c9ci"){try{nm9ApplyMe()}catch(e){}if((v==="c9"||v==="c9ci")&&!A()){v="ath"}else{st.view=v;window.scrollTo(0,0);if(v==="c9")renderC9Chat();else if(v==="c9ci")c9CiStart();else if(v==="c9consent")renderC9Consent();else renderC9Onb();return Promise.resolve()}}return _c9Go.apply(this,[v])};
+
+/* ---------- Not linked yet (paywall screen): how a parent or coach gets linked ---------- */
+var _c9SJ=screenJoin;screenJoin=function(){_c9SJ.apply(this,arguments);try{var box=root.querySelector(".center")||root;
+ box.insertAdjacentHTML("beforeend",'<section class="card" style="text-align:left;margin-top:14px"><div class="eyebrow">Parent or coach?</div><h3>Joining an athlete who\'s already on the app?</h3><p class="muted" style="font-size:14px">Ask the person who set them up to open Settings (the three dots), then Logins &amp; access, and add <b id="c9jem">your sign-in email</b> as Parent or Coach. Linked parents and coaches are covered by the family\'s plan. Then tap Check again.</p><button class="btn ghost" data-c9="recheck">Check again</button></section>');
+ DB.session().then(function(u){var el=document.getElementById("c9jem");if(el&&u&&u.email){el.textContent=u.email;st.myEmail=String(u.email).toLowerCase()}}).catch(function(){})}catch(e){}};
+
+/* ---------- Events ---------- */
+(function(){var app=document.getElementById("nm9app");if(!app)return;
+app.addEventListener("click",async function(e){var b=e.target&&e.target.closest?e.target.closest("[data-c9],[data-c9r],[data-c9a],[data-c9cc],[data-c9cr],[data-c9iv],[data-c9nd]"):null;if(!b)return;
+ if(b.hasAttribute("data-c9cc")||b.hasAttribute("data-c9cr")){var o0=C9.ci,rc=o0&&o0.rec;if(!rc)return;var w0=$("#c9win");if(w0)rc.win=w0.value;
+  if(b.hasAttribute("data-c9cc")){var ck=b.getAttribute("data-c9cc"),ci0=+b.getAttribute("data-i");rc.checks[ck]=rc.checks[ck]||[];rc.checks[ck][ci0]=!rc.checks[ck][ci0]}else{rc.rates[b.getAttribute("data-c9cr")]=+b.getAttribute("data-v")}
+  lsSet(c9CiKey(A()),o0);keep(renderC9Ci);return}
+ if(b.hasAttribute("data-c9r")){var t=b.getAttribute("data-c9r");if(st.view==="c9onb")c9OnbSend(t);else if(st.view==="c9ci")c9CiSend(t);else c9Send(t);return}
+ if(b.hasAttribute("data-c9a")){c9Act(+b.getAttribute("data-c9a"),b);return}
+ if(b.hasAttribute("data-c9iv")){c9InvDo(b.getAttribute("data-c9iv"),b.getAttribute("data-i"));return}
+ if(b.hasAttribute("data-c9nd")){if(!confirm("Delete this note?"))return;c9NotesLoad("del",+b.getAttribute("data-c9nd"));return}
+ var k=b.getAttribute("data-c9"),a=A();
+ if(k==="send"){var ta=document.getElementById("c9t"),v=ta?ta.value.trim():"";if(!v){if(ta)ta.focus();return}if(C9.rec){try{C9.rec.stop()}catch(x){}}if(st.view==="c9onb")c9OnbSend(v);else if(st.view==="c9ci")c9CiSend(v);else c9Send(v);return}
+ if(k==="mic"){c9Mic(b);return}
+ if(k==="retry"){var er=C9.err;if(!er)return;C9.err=null;C9.draft="";if(er.onb)c9OnbSend(er.retry,er.hidden);else if(er.ci)c9CiSend(er.retry,er.hidden);else c9Send(er.retry,er.hidden);return}
+ if(k==="open"){C9.viewer=c9ViewerFor();go("c9");return}
+ if(k==="openp"){C9.viewer=isPro()?"athlete":"parent";go("c9");return}
+ if(k==="answer"){C9.viewer="athlete";go("c9");setTimeout(function(){var x=document.getElementById("c9t");if(x)x.focus()},600);return}
+ if(k==="consent"){C9.after="c9";go("c9consent");return}
+ if(k==="consentp"){C9.after="par";go("c9consent");return}
+ if(k==="allow"){c9Allow(b);return}
+ if(k==="later"){lsSet("nm9-c9-hide-"+(st.myEmail||""),Date.now()+7*864e5);lsSet("nm9-c9-intro-"+(st.myEmail||""),1);var nx=C9.after;C9.after=null;if(!A()){C9.form=true;screenSetup();return}go(nx==="par"?"par":"ath");return}
+ if(k==="hide"){lsSet("nm9-c9-hide-"+(st.myEmail||""),Date.now()+7*864e5);var el=document.getElementById("c9today");if(el)el.remove();return}
+ if(k==="onbgo"){if(c9Ok())c9OnbStart();else{C9.after="onb";st.view="c9consent";renderC9Consent()}return}
+ if(k==="form"){C9.form=true;st.setupSelf=false;screenSetup();return}
+ if(k==="apply"){c9Apply(b);return}
+ if(k==="applyupd"){c9ApplyUpd(b);return}
+ if(k==="intake"){C9.viewer=st.view==="par"||(st.view==="c9"&&C9.viewer==="parent")?"parent":c9ViewerFor();if(!c9Ok()){C9.after="c9";go("c9consent");return}c9IntakeStart();return}
+ if(k==="inexit"){var ox=C9.onb;C9.onb=null;go(ox&&ox.viewer==="parent"?"par":"ath");return}
+ if(k==="inrestart"){var oy=C9.onb;if(oy){try{localStorage.removeItem(c9OKey(oy))}catch(x){}}C9.onb=null;C9.viewer=oy&&oy.viewer==="parent"?"parent":"athlete";var ar=A();if(ar)lsSet(c9RevKey(ar),0);c9IntakeStart();return}
+ if(k==="recheck"){b.disabled=true;var em0=st.myEmail;await boot();if(!(st.aths&&st.aths.length)){b.disabled=false;toast("Not linked yet. They need to add "+(em0||"your sign-in email")+" exactly.")}return}
+ if(k==="jr"){await c9JournalSet(b.getAttribute("data-v")==="1");if(st.view==="menu")renderMenu();else keep(renderAth);return}
+ if(k==="jron"){if(await c9JournalSet(true)){if(st.view==="c9onb")renderC9Onb()}return}
+ if(k==="notes"){var a0=A();if(a0&&!C9.notes[a0.id])c9NotesLoad("list");else setTimeout(c9NotesFill,0);return}
+ if(k==="notesclr"){if(!confirm("Clear everything Coach Noah has learned on this login?"))return;c9NotesLoad("clear");return}
+ if(k==="ci"){go("c9ci");return}
+ if(k==="cilock"){c9CiLock(b);return}
+ if(k==="cirestart"){var aa=A();try{localStorage.removeItem(c9CiKey(aa))}catch(x){}C9.ci=null;c9CiStart();return}
+ if(k==="auto"){var ab=A();lsSet("nm9-c9-auto-"+ab.id,b.getAttribute("data-v")==="1"?1:0);toast(b.getAttribute("data-v")==="1"?"Coach Noah will open on its own":"Coach Noah waits for you to open it");try{nm9Notify()}catch(x){}renderMenu();return}
+ if(k==="usenote"){var r=C9.cache[c9WkKey()],enc=document.getElementById("enc");if(r&&enc){enc.value=r.note_draft||"";enc.scrollIntoView({block:"center"});enc.focus()}return}
+ if(k==="wkre"){c9WeeklyLoad(true);return}
+ if(k==="aimode"){c9SetMode(b.getAttribute("data-v")==="on"?"on":"off");return}
+ if(k==="clear"){if(!confirm("Clear your Coach Noah chats on this login? This can't be undone."))return;try{if(LIVE){var r2=await sb.from("ai_messages").delete().eq("user_id",st.me);if(r2.error)throw r2.error}else{Object.keys(localStorage).forEach(function(x){if(x.indexOf("nm9-c9-m-")===0)localStorage.removeItem(x)})}C9.msgs={};C9.loaded={};C9.acts={};C9.reps={};toast("Chats cleared");if(st.view==="c9")renderC9Chat();else renderMenu()}catch(er2){console.error(er2);toast("Couldn't clear. Try again.")}return}
+ if(k==="off"){if(!confirm("Turn off Coach Noah for this login?"))return;try{if(LIVE){var r3=await sb.from("ai_consent").delete().eq("user_id",st.me);if(r3.error)throw r3.error}else{try{localStorage.removeItem("nm9-c9-consent")}catch(x){}}C9.status.consent=false;lsSet("nm9-c9-hide-"+(st.myEmail||""),Date.now()+30*864e5);toast("Coach Noah is off");renderMenu()}catch(er3){console.error(er3);toast("Couldn't turn it off. Try again.")}return}
+});
+app.addEventListener("keydown",function(e){if(e.target&&e.target.id==="c9t"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!/iPhone|iPad|Android/i.test(navigator.userAgent)){e.preventDefault();var b=document.querySelector('#nm9app [data-c9="send"]');if(b)b.click()}});
+app.addEventListener("input",function(e){if(e.target&&e.target.id==="c9t"){C9.draft=e.target.value;e.target.style.height="auto";e.target.style.height=Math.min(140,e.target.scrollHeight)+"px"}});
+})();
+
+/* ---------- Preview mode (no server): canned Coach Noah answers so the screens can be tried ---------- */
+function c9Mock(b){return new Promise(function(res){setTimeout(function(){var a=A(),n=a?String(a.name||"").split(" ")[0]:"";
+ if(b.mode==="notes"){var nk="nm9-c9-notes-"+(a?a.id:"x"),NL=lsGet(nk)||[{t:"Plays for his grandpa, who never misses a game"},{t:"Varsity tryout",d:dk(addDays(today,5))}];if(b.op==="del"&&NL[b.i])NL.splice(b.i,1);if(b.op==="clear")NL=[];lsSet(nk,NL);return res({items:NL})}
+ if(b.mode==="onboard"&&b.athlete_id){var ru=(b.messages||[]).filter(function(m){return m.role==="user"}).length,g0=(st.goals||[]).filter(function(g){return !g.done})[0],am0=listOf("am")[0];
+  if(ru<=1)return res({text:"Hey "+n+". I'm Coach Noah, NM9's AI accountability coach. Every day I'll open your morning with one focus, check in halfway, run your evening check-in, hold you to your word and celebrate your wins. Let's go through what you set up and make sure it's on point. Ready?",replies:["Let's go","Give me a minute"]});
+  if(ru===2)return res({text:(g0?"Your goal: \u201c"+g0.title+"\u201d. Still the one? And why do you want it?":"You don't have a 1-year goal yet. What's the biggest thing you want in the next 12 months?"),replies:["Still the one","I want to change it"]});
+  if(ru===3)return res({text:"That's real. What will hitting it do for you and your life?",replies:[],offer_journal:true});
+  return res({text:"Here's what we're changing. Check it over, then tap Apply.",replies:[],setup:{who:"update",why:"Make my family proud and earn a scholarship",means:"Opens the door to college and shows my little brother what work looks like",cost:"Less phone time at night",goal_changes:g0?[{current_title:g0.title,new_title:g0.title+" (by spring)"}]:[],goals:[{level:"m",area:"physical",title:"Speed work 12 sessions",kind:"num",unit:"sessions",start_val:0,target_val:12}],am_routine:["Visualize my day for 2 min"],pm_routine:[],training:[],remove_steps:am0?[{list:"am",title:am0.title}]:[],daily_word:null,am_at:null,pm_at:null}})}
+ if(b.mode==="onboard"){var u=(b.messages||[]).filter(function(m){return m.role==="user"}).length;
+  var u1=(b.messages||[]).filter(function(m){return m.role==="user"})[1];if(u1&&/already/i.test(u1.content||""))return res({text:"Got it. The person who set up your athlete adds you: Settings (three dots), Logins & access, your email, then Parent or Coach. Send them this, then tap \u201cI've been added\u201d.",replies:[],invite:{type:"invite",title:"Send this to them",text:"Can you add me on the NM9 Daily Standard app? Settings (three dots) > Logins & access > add {my_email} as Parent. Thanks!"}});
+  var Q=[["Welcome to NM9. I'm Coach Noah, and I'll set this up with you in about 2 minutes. Who's setting this up?",["I'm a parent","I'm an athlete 16+","My own standard"]],
+   ["Love it. What's your athlete's first name, sport and position?",[]],["What year does Jordan graduate high school?",["2029","2030","2031","2032"]],
+   ["What's Jordan's biggest goal for the next 12 months, and why does it matter?",["Start on varsity","Earn a college offer","3.5 GPA"]],
+   ["Here's a simple morning routine: stretch 5 min, pray, make bed, water, breakfast. And night: stretch 10 min, read 10 min, phone away by 10. Want the Daily Word on, with 6:00 AM and 8:00 PM alerts?",["Yes, sounds good","Change the times"]]];
+  if(u<=Q.length)return res({text:Q[u-1][0],replies:Q[u-1][1]});
+  return res({text:"Here's your plan. Check it over, add your parent PIN, then tap Start Day 1.",replies:[],setup:{who:"parent",athlete_name:"Jordan",parent_name:"Dad",sport:"Football",position:"QB",grad_year:2031,why:"Play varsity and make my family proud",means:"Shows Jordan what hard work earns",invites:[{role:"athlete",athlete:"Jordan",label:"Jordan's own login"},{role:"coach",athlete:"all",label:"Coach Ray"}],goals:[{level:"year",area:"physical",title:"Start on varsity",kind:"done"},{level:"q",area:"physical",title:"Run a 4.7 forty",kind:"num",unit:"sec",start_val:4.95,target_val:4.7},{level:"m",area:"physical",title:"Speed work sessions",kind:"num",unit:"sessions",start_val:0,target_val:12}],am_routine:["Stretch 5 min","Pray","Make my bed","Drink a glass of water","Eat breakfast"],pm_routine:["Stretch 10 min","Read 10 min","Phone away by 10"],training:[{title:"Throw 50 passes",days:[1,2,3,4,5]},{title:"Footwork ladder 10 min",days:[1,3,5]}],daily_word:true,am_at:"06:00",pm_at:"20:00"}})}
+ if(b.mode==="coach"){if(/link|login/i.test(b.message))return res({text:"Easy. Put their email in the card and tap Give access. They sign in with that email and see "+n+". Here's a text you can send them too.",replies:[],actions:[{type:"access",title:"Coach login",role:"coach",scope:"this"},{type:"invite",title:"Text for your coach",text:"Coach, I added you on the NM9 Daily Standard app. Sign in at app.nm9performance.com with your email. My email is {my_email} if you need me."},{type:"athlete",title:"Ava",sport:"Soccer",grad_year:2030}]});
+  if(/rough/i.test(b.message))return res({text:"I hear you, "+n+". Rough days happen to everybody who's chasing something. What happened?",replies:["Bad practice","School stuff","Just tired"],actions:[{type:"journal"}]});
+  if(/^I was just linked/.test(b.message))return res({text:"Welcome. You're linked to "+(st.aths||[]).map(function(z){return z.name}).join(", ")+". The Parent / Coach tab has the weekly report and encouragement notes. What do you want help with first?",replies:["How is "+n+" doing?","What should I ask tonight?"]});
+  if(/^I just finished my Morning Start/.test(b.message))return res({text:"Let's go, "+n+". You said you'd be in bed by 10 last night. Did you make it? And what's your ONE focus today?",replies:["Yes I did","No, I didn't"],actions:[],focus:"Speed work after practice, 4:30 PM"});
+  if(/^Afternoon halfway/.test(b.message))return res({text:"Halfway check, "+n+". Speed work at 4:30 still on?",replies:["Done already","Still on","Need to move it"]});
+  if(/^I just turned on/.test(b.message))return res({text:"Hey "+n+". I'm Coach Noah. I'll help you plan, stay on track and bounce back. First up on your list: your check-in alerts. Want to set the times now?",replies:["Set my alert times","Later"],actions:[{type:"open",screen:"alerts",label:"Set my alert times"}]});
+  return res({text:"Good question, "+n+". Your Physical score dipped twice this week. Let's lock in speed work 3 days a week this month.",replies:["Add it","Something else"],actions:[{type:"goal",level:"w",area:"physical",title:"Speed work 3 times this week",kind:"num",unit:"sessions",start_val:0,target_val:3},{type:"step",routine:"pm",title:"Lay out tomorrow's gear"}]})}
+ if(b.mode==="morning")return res({headline:"Stack another day",message:"You've checked in "+(Object.keys(st.log).length)+" times. Yesterday's physical score dipped, and that's fine. Today is a new rep. Win the first hour and the rest follows.",focus:"Finish your morning routine before 7"});
+ if(b.mode==="checkin"){var cu=(b.messages||[]).filter(function(m){return m.role==="user"}).length;
+  if(cu===1)return res({text:"Coach Noah here. Big question first: did you get your focus done today?",replies:["Yes, done","Not yet","Partly"]});
+  if(cu===2)return res({text:"Love it. Physical: did you train with intent today, and get 8+ hours of sleep last night? Then rate Physical 1 to 5.",replies:["1","2","3","4","5"]});
+  var rc={checks:{},rates:{}};(b.dims||[]).forEach(function(d,i){rc.checks[d.k]=d.s.map(function(_,j){return (i+j)%3!==0});if(i<4)rc.rates[d.k]=3+(i%3)});
+  rc.win="Led warm-ups";rc.commitment="Phone on the charger by 10 PM";rc.effort="most";rc.kept_yesterday=true;rc.celebrate="Focus done and commitment kept. That's a leader.";
+  return res({text:"That's a real day. Rate the last area, check it over, and lock it in.",replies:[],record:rc})}
+ if(b.mode==="followup")return res({message:"Strong spiritual score today. That's your foundation.",question:"What got in the way of your sleep last night?",fix:"Phone on the charger outside your room by 10"});
+ if(b.mode==="weekly")return res({headline:"Consistent week, sleep slipping",summary:n+" checked in most days this week and the overall score held steady. Spiritual and Emotional are the strongest areas. Physical dipped late in the week, mostly from short sleep.",wins:["Checked in 6 of 7 days","Led warm-ups twice","Morning routine done 5 days"],watch:["Sleep under 8 hours on 3 nights","Physical score down 6 points"],ask_tonight:"What's one thing that would make it easier to be in bed by 10?",note_draft:"Proud of how you kept showing up this week. Let's win the sleep game too."});
+ res({})},650)})}
+/* ===== /v27 ===== */
 boot();
 })();
 </script>
