@@ -1640,12 +1640,12 @@ function c9Todo(){var out=[];
 function renderC9Consent(){var a=A(),rk=a&&lvOf(a)==="rookie"&&myRole()==="athlete",onb=C9.after==="onb";
  root.innerHTML=c9Head()+'<section class="hero" style="grid-template-columns:1fr"><div><div class="eyebrow">'+(onb?'Welcome to NM9':'New &middot; Coach Noah')+'</div><h1>'+(onb?'Coach Noah will set you up.':'Meet Coach Noah, your AI coach.')+'</h1><p>'+(onb?'A quick chat, about 2 minutes. Coach Noah asks the questions and builds your whole standard for you.':'Your accountability coach: it keeps you on track, pushes you, and celebrates every win.')+'</p></div></section>'+
  '<section class="card"><ul class="c9ul"><li><b>Sets you up</b> in a quick chat, one question at a time</li><li><b>Checks you in</b> every day in a 60-second chat</li><li><b>Holds you to it:</b> one commitment a day, and it follows up</li><li><b>Pushes you</b> when you\'re cruising, and makes the next step winnable when it\'s hard</li><li><b>Celebrates you:</b> streaks, personal bests and goals hit</li><li><b>Weekly report</b> for parents and coaches</li></ul></section>'+
- '<section class="card c9priv"><div class="eyebrow">Before you turn it on</div><p>Coach Noah is an <b>AI coach</b> built on the standards of NM9 founder Noah Mifsud. It is not Noah himself. It is powered by Claude, an AI model made by <b>Anthropic</b>. When you use it, NM9 sends Anthropic what you type to Coach Noah, plus the athlete\'s first name, sport, position, level, goals, check-ins, routines and training list.</p><p><b>Never sent:</b> your email, password or parent PIN. Your private journal is never sent unless you choose to turn on &ldquo;Let Coach Noah read my journal&rdquo; (13 and up). Anthropic uses it only to write Coach Noah\'s replies and doesn\'t train its AI on it. Coach Noah keeps short notes from your chats (like what drives you and big dates) so it can coach you better; see or delete them anytime in Settings.</p><p>Your chats are private to your login. Coach Noah is an AI and can make mistakes. It is not a doctor or counselor. Turn it off anytime in Settings. <a href="https://nm9performance.com/privacy" target="_blank" rel="noopener">Privacy policy</a></p>'+
+ '<section class="card c9priv"><div class="eyebrow">Before you turn it on</div><p>Coach Noah is an <b>AI coach</b> built on the standards of NM9 founder Noah Mifsud. It is not Noah himself. It is powered by Claude, an AI model made by <b>Anthropic</b>. When you use it, NM9 sends Anthropic what you type to Coach Noah, plus the athlete\'s first name, sport, position, level, goals, check-ins, routines and training list.</p><p><b>Never sent:</b> your email, password or parent PIN. Your morning gratitude goes to Coach Noah so it can respond. The rest of your journal (your Daily Download) is never sent unless you choose to turn on &ldquo;Let Coach Noah read my journal&rdquo; (13 and up). Anthropic uses it only to write Coach Noah\'s replies and doesn\'t train its AI on it. Coach Noah keeps short notes from your chats (like what drives you and big dates) so it can coach you better; see or delete them anytime in Settings.</p><p>Your chats are private to your login. Coach Noah is an AI and can make mistakes. It is not a doctor or counselor. Turn it off anytime in Settings. <a href="https://nm9performance.com/privacy" target="_blank" rel="noopener">Privacy policy</a></p>'+
  (rk?'<p style="color:var(--warn)">Rookie athletes (under 13): a parent also turns Coach Noah on from the Parent / Coach tab.</p>':'')+'</section>'+
  '<p class="muted" style="font-size:13px;text-align:center;margin:4px 0 0">Tapping the button below turns Coach Noah on. You can turn it off anytime in Settings.</p><button class="btn" data-c9="allow">'+(onb?'Let&rsquo;s go: set me up':'Turn on Coach Noah')+'</button><button class="btn ghost" data-c9="later">'+(onb?'Set up without AI':'Not now')+'</button>'+foot()}
 async function c9Allow(btn){btn.disabled=true;
  try{if(LIVE){var u=await DB.session();var r=await sb.from("ai_consent").upsert({user_id:u.id,email:String(u.email||"").toLowerCase(),version:1});if(r.error)throw r.error}else lsSet("nm9-c9-consent",1);
-  C9.status=C9.status||{enabled:true};C9.status.consent=true;lsSet("nm9-c9-intro-"+(st.myEmail||""),1);toast("Coach Noah is on");
+  C9.status=C9.status||{enabled:true};C9.status.consent=true;try{await c9SetOff(false)}catch(x){}lsSet("nm9-c9-intro-"+(st.myEmail||""),1);toast("Coach Noah is on");
   var nx=C9.after;C9.after=null;
   if(nx==="onb"){c9OnbStart();return}
   if(nx==="par"){go("par");return}
@@ -2102,7 +2102,7 @@ app.addEventListener("click",async function(e){var b=e.target&&e.target.closest?
  if(k==="wkre"){c9WeeklyLoad(true);return}
  if(k==="aimode"){c9SetMode(b.getAttribute("data-v")==="on"?"on":"off");return}
  if(k==="clear"){if(!confirm("Clear your Coach Noah chats on this login? This can't be undone."))return;try{if(LIVE){var r2=await sb.from("ai_messages").delete().eq("user_id",st.me);if(r2.error)throw r2.error}else{Object.keys(localStorage).forEach(function(x){if(x.indexOf("nm9-c9-m-")===0)localStorage.removeItem(x)})}C9.msgs={};C9.loaded={};C9.acts={};C9.reps={};toast("Chats cleared");if(st.view==="c9")renderC9Chat();else renderMenu()}catch(er2){console.error(er2);toast("Couldn't clear. Try again.")}return}
- if(k==="off"){if(!confirm("Turn off Coach Noah for this login?"))return;try{if(LIVE){var r3=await sb.from("ai_consent").delete().eq("user_id",st.me);if(r3.error)throw r3.error}else{try{localStorage.removeItem("nm9-c9-consent")}catch(x){}}C9.status.consent=false;lsSet("nm9-c9-hide-"+(st.myEmail||""),Date.now()+30*864e5);toast("Coach Noah is off");renderMenu()}catch(er3){console.error(er3);toast("Couldn't turn it off. Try again.")}return}
+ if(k==="off"){if(!confirm("Turn off Coach Noah for this login?"))return;try{if(LIVE){var r3=await sb.from("ai_consent").delete().eq("user_id",st.me);if(r3.error)throw r3.error}else{try{localStorage.removeItem("nm9-c9-consent")}catch(x){}}C9.status.consent=false;try{await c9SetOff(true)}catch(x){}lsSet("nm9-c9-hide-"+(st.myEmail||""),Date.now()+30*864e5);toast("Coach Noah is off. It stays off until you turn it back on.");renderMenu()}catch(er3){console.error(er3);toast("Couldn't turn it off. Try again.")}return}
 });
 app.addEventListener("keydown",function(e){if(e.target&&e.target.id==="c9t"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!/iPhone|iPad|Android/i.test(navigator.userAgent)){e.preventDefault();var b=document.querySelector('#nm9app [data-c9="send"]');if(b)b.click()}});
 app.addEventListener("input",function(e){if(e.target&&e.target.id==="c9t"){C9.draft=e.target.value;e.target.style.height="auto";e.target.style.height=Math.min(140,e.target.scrollHeight)+"px"}});
@@ -2127,6 +2127,9 @@ function c9Mock(b){return new Promise(function(res){setTimeout(function(){var a=
  if(b.mode==="coach"){if(/link|login/i.test(b.message))return res({text:"Easy. Put their email in the card and tap Give access. They sign in with that email and see "+n+". Here's a text you can send them too.",replies:[],actions:[{type:"access",title:"Coach login",role:"coach",scope:"this"},{type:"invite",title:"Text for your coach",text:"Coach, I added you on the NM9 Daily Standard app. Sign in at app.nm9performance.com with your email. My email is {my_email} if you need me."},{type:"athlete",title:"Ava",sport:"Soccer",grad_year:2030}]});
   if(/rough/i.test(b.message))return res({text:"I hear you, "+n+". Rough days happen to everybody who's chasing something. What happened?",replies:["Bad practice","School stuff","Just tired"],actions:[{type:"journal"}]});
   if(/^I was just linked/.test(b.message))return res({text:"Welcome. You're linked to "+(st.aths||[]).map(function(z){return z.name}).join(", ")+". The Parent / Coach tab has the weekly report and encouragement notes. What do you want help with first?",replies:["How is "+n+" doing?","What should I ask tonight?"]});
+  var gm=/grateful for: "([^"]*)"/.exec(b.message||"");if(gm)return res({text:"That's amazing, "+n+". Being grateful for "+gm[1].toLowerCase()+" says a lot about you. Where have you seen that show up in your life lately?",replies:[],actions:[]});
+  var hs0=C9.msgs[c9Key()]||[],la0=null;for(var hi=hs0.length-1;hi>=0;hi--){if(hs0[hi].role==="assistant"){la0=hs0[hi];break}}
+  if(la0&&/Where have you seen that show up/.test(la0.content)&&!b.hidden)return res({text:"Love that, "+n+". That's the kind of thing that carries you. You said you'd be in bed by 10 last night. Did you make it? And what's your ONE focus today?",replies:["Yes I did","No, I didn't"],actions:[],focus:"Speed work after practice, 4:30 PM"});
   if(/^I just finished my Morning Start/.test(b.message))return res({text:"Let's go, "+n+". You said you'd be in bed by 10 last night. Did you make it? And what's your ONE focus today?",replies:["Yes I did","No, I didn't"],actions:[],focus:"Speed work after practice, 4:30 PM"});
   if(/^Afternoon halfway/.test(b.message))return res({text:"Halfway check, "+n+". Speed work at 4:30 still on?",replies:["Done already","Still on","Need to move it"]});
   if(/^I just turned on/.test(b.message))return res({text:"Hey "+n+". I'm Coach Noah. I'll help you plan, stay on track and bounce back. First up on your list: your check-in alerts. Want to set the times now?",replies:["Set my alert times","Later"],actions:[{type:"open",screen:"alerts",label:"Set my alert times"}]});
@@ -2206,7 +2209,7 @@ function vxYes(t){return vxHas(t,["yes","yeah","yep","yup","ready","let's go","l
 function vxNo(t){return vxHas(t,["no","not now","later","nope","skip","not yet","stop"])}
 function vxPaintHeard(){var e=document.getElementById("vxheard");if(e)e.innerHTML=(VX.listening?'Listening&hellip; ':'')+(VX.heard?'&ldquo;'+esc(VX.heard)+'&rdquo;':'');var s=document.getElementById("vxst");if(s)s.textContent=VX.listening?(VX.heard?'"'+VX.heard+'"':"Listening\u2026"):VX.talking?"Coach Noah is talking\u2026":""}
 function vxPaint(){if(st.view==="vx")renderVX();else{var s=document.getElementById("vxst");if(s){vxPaintHeard()}var b=document.querySelector("#nm9app [data-vx='talk2']");if(b){b.classList.toggle("on",!!VX.listening);b.textContent=VX.listening?"\ud83c\udf99 Listening\u2026 tap to stop":"\ud83c\udf99 Talk"}}}
-function renderVX(){if(st.view!=="vx")return;var a=A();if(!a){go("ath");return}var k=VX.kind,h=new Date().getHours(),inp=document.getElementById("vx-in"),keepV=inp?inp.value:"";
+function renderVX(){if(st.view!=="vx")return;var a=A();if(!a){go("ath");return}var k=VX.kind,h=new Date().getHours(),inp=document.getElementById("vx-in"),keepV=inp&&!VX.fresh?inp.value:"";VX.fresh=false;
  var hi=k==="pm"?"Good evening":h<12?"Good morning":h<17?"Good afternoon":"Good evening";
  var stepH=VX.step?'<div class="vxstep"><div class="eyebrow">'+(k==="am"?"Morning":"Night")+' routine &middot; step '+VX.step.i+' of '+VX.step.n+'</div><h2>'+esc(VX.step.t)+'</h2></div>':'';
  var b=VX.mode==="step"?'<div class="row2"><button class="btn" data-vx="done">Done &#10003;</button><button class="btn ghost" data-vx="skip">Skip</button></div>':
@@ -2219,7 +2222,7 @@ function renderVX(){if(st.view!=="vx")return;var a=A();if(!a){go("ath");return}v
  (VX.noMic&&VX.mode!=="none"?'<p class="muted" style="font-size:13px">Microphone is off, so tap the buttons instead. Turn it on in your phone&rsquo;s Settings to talk.</p>':'')+
  '</section><button class="btn ghost" data-vx="stop">Stop voice</button>'+foot()}
 /* one exchange: say q (optional), then listen; a tap answers anytime */
-async function vxTurn(q,o){o=o||{};var g=VX.gen;VX.tapped=null;VX.mode=o.mode||"ask";VX.ph=o.ph||"";VX.heard="";if(q)VX.line=q;renderVX();
+async function vxTurn(q,o){o=o||{};var g=VX.gen;VX.tapped=null;VX.mode=o.mode||"ask";VX.ph=o.ph||"";VX.heard="";if(q){VX.line=q;VX.fresh=true}renderVX();
  var tp=new Promise(function(r){VX.tapRes=r});
  var sp=(async function(){if(q)await vxSay(q);var tries=o.tries||1;for(var i=0;i<tries;i++){if(g!==VX.gen||VX.tapped!=null)return null;if(!vxCanHear())return null;
   var t=await vxHear({max:o.max||9000});if(g!==VX.gen||VX.tapped!=null)return null;if(t)return t;if(i<tries-1&&o.nudge)await vxSay(o.nudge)}return ""})();
@@ -2254,15 +2257,15 @@ async function vxMorning(g){var a=A(),d=dk(today),h=new Date().getHours(),nm=vxF
    VX.line="Say it, or type it below.";VX.mode="ask";renderVX();var t=await vxWait(g);if(!t||t.gone)return;if(t.tap==="send")gv=String(t.v||"").trim();else if(t.said){if(vxCmd(t.said)==="stop")return vxEnd();gv=t.said.trim()}}
   if(!gv)return vxEnd();gv=gv.charAt(0).toUpperCase()+gv.slice(1);
   try{await vxSaveGrateful(gv)}catch(e){console.error(e);await vxSay("I couldn't save that. Check your signal and try again.");return vxEnd()}
-  VX.heard="";VX.line="Grateful for: "+gv;renderVX();await vxSay("Grateful for "+gv+". Love that. It's saved in your journal, just for you.");if(!vxLive(g))return}
+  VX.heard="";var gok=await vxGratReply(g,gv);if(!gok||!vxLive(g))return}
  else if(mine){await vxSay(VX.line+" You already did your prayer and gratitude today. Let's keep rolling.");if(!vxLive(g))return}
  else{await vxSay(VX.line+" Let's get after it.");if(!vxLive(g))return}
  var ok=await vxRoutine(g,"am");if(!ok||!vxLive(g))return;
  /* hand off to Coach Noah for the day's focus */
  if(c9On()&&c9AthAllowed(a)&&myRole()!=="parent"){
-  if(!c9Ok()){await vxSay("One more thing. Turn on Coach Noah and it will lock in your focus for today with you.");if(!vxLive(g))return;C9.voice=true;lsSet("nm9-vx-chat",1);C9.after="c9";C9.viewer="athlete";C9.kick="am";lsSet("nm9-c9-am-"+a.id+"-"+d,1);go("c9consent");return}
+  var okc=c9Ok()||await c9AutoGrant();if(!vxLive(g))return;if(okc){
   await vxSay("Now let's lock in your focus for today.");if(!vxLive(g))return;
-  C9.voice=true;lsSet("nm9-vx-chat",1);C9.viewer="athlete";C9.kick="am";lsSet("nm9-c9-am-"+a.id+"-"+d,1);go("c9");return}
+  C9_KICK_AM=C9_KICK_AM_DONE;C9.voice=true;lsSet("nm9-vx-chat",1);C9.viewer="athlete";C9.kick="am";lsSet("nm9-c9-am-"+a.id+"-"+d,1);go("c9");return}}
  var fr=await vxTurn("Last thing. What's your one focus for today?",{mode:"ask",ph:"My one focus today",max:12000,tries:2,nudge:"What's the one thing you have to win today?"});if(!vxLive(g)||fr.gone)return;
  var fv=fr.tap==="send"?String(fr.v||"").trim():fr.said&&vxCmd(fr.said)!=="stop"?fr.said.trim():"";
  if(fv){lsSet("nm9-c9-focus-"+a.id+"-"+d,fv);await vxSay("Locked in. "+fv+". Go get it.")}
@@ -2351,6 +2354,81 @@ var _v28Go=go;go=function(v){try{if(v==="vx"){st.view="vx";window.scrollTo(0,0);
  app.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target&&e.target.id==="vx-in"){e.preventDefault();var v=e.target.value.trim();if(v)vxTap("send",v)}})})();
 document.addEventListener("visibilitychange",function(){if(document.hidden&&(VX.listening||VX.talking)&&st.view!=="vx")vxHush()});
 /* ===== /v28 ===== */
+/* ===== v29: Coach Noah on by default + conversational coach (gratitude replies, journal replies, props) ===== */
+var C9_KICK_AM_DONE="I just finished my Morning Start and my morning routine. Open my day: yesterday's commitment, then my ONE focus.";
+C9.autoP=null;
+/* the "off" switch lives on the account (all devices); preview keeps it on this device */
+async function c9SetOff(on){C9.autoOff=!!on;if(!LIVE){lsSet("nm9-c9-off",on?1:0);return}try{await sb.auth.updateUser({data:{c9_off:!!on}})}catch(e){console.error(e)}}
+async function c9IsOff(){if(!LIVE)return lsGet("nm9-c9-off")===1;try{var u=await DB.session();return !!(u&&u.user_metadata&&u.user_metadata.c9_off)}catch(e){return false}}
+function c9NoticeKey(){return "nm9-c9-notice-"+(st.myEmail||"x")}
+/* turn Coach Noah on for this login unless they switched it off */
+function c9AutoGrant(){if(C9.status&&C9.status.consent)return Promise.resolve(true);if(C9.autoP)return C9.autoP;
+ C9.autoP=(async function(){try{if(!c9On())return false;if(await c9IsOff()){C9.autoOff=true;return false}
+  if(LIVE){var u=await DB.session();if(!u)return false;var r=await sb.from("ai_consent").upsert({user_id:u.id,email:String(u.email||"").toLowerCase(),version:2});if(r.error)throw r.error}else lsSet("nm9-c9-consent",1);
+  C9.status.consent=true;if(lsGet(c9NoticeKey())!=="seen")lsSet(c9NoticeKey(),"show");lsSet("nm9-c9-intro-"+(st.myEmail||""),1);return true}
+ catch(e){console.error(e);return false}finally{setTimeout(function(){C9.autoP=null},0)}})();return C9.autoP}
+var _v29St=c9St;c9St=async function(force){var s=await _v29St.apply(this,arguments);try{if(s&&s.enabled&&s.member!==false&&!s.consent)await c9AutoGrant()}catch(e){}return C9.status};
+/* the old "turn it on" screen only shows if they turned Coach Noah off */
+var _v29RCo=renderC9Consent;renderC9Consent=function(){var self=this,args=arguments;
+ if(C9.autoOff)return _v29RCo.apply(self,args);
+ root.innerHTML=c9Head()+'<div class="center"><p class="muted">Getting Coach Noah ready&hellip;</p></div>'+foot();
+ c9AutoGrant().then(function(ok){if(st.view!=="c9consent")return;if(ok)c9Allow({disabled:false});else _v29RCo.apply(self,args)})};
+/* one-time heads-up so everyone knows what Coach Noah is and how to turn it off */
+function c9NoticeHTML(){if(lsGet(c9NoticeKey())!=="show")return "";
+ return '<section class="card c9priv" id="c9notice"><div class="eyebrow">Coach Noah is on</div><p style="margin:6px 0">Coach Noah is your AI accountability coach, built on NM9 founder Noah Mifsud&rsquo;s standards and powered by Claude from <b>Anthropic</b>. It gets what you tell it or say to it (including your morning gratitude), plus your first name, sport, level, goals, check-ins and routines. It never gets your email, password or parent PIN, and the rest of your journal stays private unless you choose to share it.</p><p class="muted" style="font-size:13px;margin:0 0 8px">Turn it off anytime in Settings. <a href="https://nm9performance.com/privacy" target="_blank" rel="noopener">Privacy policy</a></p><button class="btn ghost" data-v29="seen" style="font-size:15px">Got it</button></section>'}
+function c9NoticeIn(){var h=c9NoticeHTML();if(!h||document.getElementById("c9notice"))return;var hero=root.querySelector("section.hero");if(hero)hero.insertAdjacentHTML("afterend",h)}
+/* custom kick: open the coach chat with a hidden instruction (journal replies) */
+var _v29RC=renderC9Chat;renderC9Chat=function(){if(C9.kick==="custom"){C9.pendKick=C9.kickText;C9.kick=null}_v29RC.apply(this,arguments);try{if(st.view!=="c9")return;c9NoticeIn();
+ if(C9.pendKick&&C9.msgs[c9Key()]&&!C9.busy){var t=C9.pendKick;C9.pendKick=null;c9Send(t,true)}}catch(e){console.error(e)}};
+var _v29RCi=renderC9Ci;renderC9Ci=function(){_v29RCi.apply(this,arguments);try{if(st.view==="c9ci")c9NoticeIn()}catch(e){}};
+var _v29RO=renderC9Onb;renderC9Onb=function(){_v29RO.apply(this,arguments);try{if(st.view==="c9onb")c9NoticeIn()}catch(e){}};
+/* morning: Coach Noah reacts to the gratitude first, then opens the day */
+function c9GratKick(gv){return "I just finished my Morning Start. Today I'm grateful for: \""+String(gv).replace(/"/g,"'").slice(0,200)+"\". Start by reacting to that in one warm, specific sentence and ask me ONE short question about where I've seen it show up in my life lately. After I answer, give me quick props, then open my day: yesterday's commitment, then my ONE focus."}
+var _v29SG=nm9StartGo;nm9StartGo=async function(btn){var e=document.getElementById("s-grateful"),gv=e?e.value.trim():"",a=A();
+ try{if(gv&&a&&c9On()&&c9AthAllowed(a)&&myRole()!=="parent"&&myRole()!=="coach")await c9AutoGrant()}catch(x){}
+ C9_KICK_AM=gv?c9GratKick(gv):"I just finished my Morning Start. Open my day.";return _v29SG.apply(this,arguments)};
+var _v29SH=nm9StartHTML;nm9StartHTML=function(){var h=_v29SH.apply(this,arguments);try{var a=A();if(!a||!c9On()||!c9AthAllowed(a)||C9.autoOff||myRole()==="parent"||myRole()==="coach")return h;
+ h=h.replace("&#128274; Just for you. This is not shared with your parent or coach.","&#128274; Never shared with your parent or coach. Coach Noah reads it so it can respond.");
+ var i=h.indexOf("Start my check-in &rarr;</button></section>");if(i>=0){var j=i+"Start my check-in &rarr;</button>".length;h=h.slice(0,j)+'<p class="muted" style="font-size:12.5px;margin:8px 0 0">Coach Noah, your AI coach (powered by Claude from Anthropic), will respond. Turn it off anytime in Settings.</p>'+h.slice(j)}}catch(e){}return h};
+var _v29JC=nm9JCardHTML;nm9JCardHTML=function(){var h=_v29JC.apply(this,arguments);try{var a=A();if(!h||!a||!c9On()||!c9Ok()||!c9AthAllowed(a)||myRole()==="parent"||myRole()==="coach")return h;
+ var sh=!!(C9.status&&C9.status.journal)&&lvOf(a)!=="rookie";
+ h=h.replace("&#128274; Just for you. This is not shared with your parent or coach.","&#128274; Never shared with your parent or coach. "+(sh?"Coach Noah reads it so it can coach you.":"Your gratitude goes to Coach Noah; your Daily Download stays private unless you share it."))}catch(e){}return h};
+/* voice morning: a real back-and-forth about the gratitude */
+async function vxCoachAsk(text,hidden){var a=A();if(!a)return "";C9.viewer="athlete";var k=c9Key();
+ try{var r=await c9Call({mode:"coach",athlete_id:a.id,message:text,hidden:!!hidden,viewer:"athlete",setup_todo:c9Todo(),team:c9Team()});
+  C9.msgs[k]=C9.msgs[k]||[];C9.msgs[k].push({role:"user",content:hidden?"[app] "+text:text});C9.msgs[k].push({role:"assistant",content:r.text||""});if(!LIVE)lsSet("nm9-c9-m-"+k,C9.msgs[k]);
+  if(r.focus)lsSet("nm9-c9-focus-"+a.id+"-"+dk(today),r.focus);return c9Strip(r.text||"")}catch(e){console.error(e);return ""}}
+async function vxGratReply(g,gv){var a=A(),ai=false;VX.line="Grateful for: "+gv;renderVX();
+ try{ai=c9On()&&c9AthAllowed(a)&&myRole()!=="parent"&&myRole()!=="coach"&&!!(await c9AutoGrant())}catch(e){ai=false}if(!vxLive(g))return false;
+ if(ai){var t1=await vxCoachAsk("I just did my Morning Start by voice. Today I'm grateful for: \""+String(gv).replace(/"/g,"'").slice(0,200)+"\". Speak to me like a coach: react to that in one warm, specific sentence and ask me ONE short question about where I've seen it show up in my life lately (under 35 words total). When I answer, give me props in one short sentence and say we're heading into my morning routine. No other questions yet.",true);
+  if(!vxLive(g))return false;
+  if(t1){var r=await vxTurn(t1,{mode:"ask",ph:"Your answer",max:14000,tries:1});if(!vxLive(g)||r.gone)return false;
+   var ans=r.tap==="send"?String(r.v||"").trim():String(r.said||"").trim();if(ans&&vxCmd(ans)==="stop"){vxEnd();return false}
+   if(ans){VX.line="Coach Noah";renderVX();var t2=await vxCoachAsk(ans,false);if(!vxLive(g))return false;await vxSay(t2||"Love that. Let's get after your morning routine.")}
+   else await vxSay("All good. Hold onto that today. Let's get after your morning routine.");return vxLive(g)}}
+ var r2=await vxTurn("That's amazing that you're grateful for "+gv+". Where have you seen that show up in your life lately?",{mode:"ask",ph:"Your answer",max:14000});if(!vxLive(g)||r2.gone)return false;
+ var ans2=r2.tap==="send"?String(r2.v||"").trim():String(r2.said||"").trim();if(ans2&&vxCmd(ans2)==="stop"){vxEnd();return false}
+ await vxSay(ans2?"Love that. Hold onto it today. Now let's get after your morning routine.":"All good. Hold onto it today. Let's get after your morning routine.");return vxLive(g)}
+/* journal: when they've chosen to share it, Coach Noah answers what they wrote */
+var _v29JS=nm9JSave;nm9JSave=async function(btn){await _v29JS.apply(this,arguments);try{var a=A();
+ if(!a||!c9Ok()||!(C9.status&&C9.status.journal)||!c9AthAllowed(a)||myRole()==="parent"||myRole()==="coach"||lvOf(a)==="rookie")return;
+ var row=jr[a.id]&&jr[a.id].rows&&jr[a.id].rows[dk(today)];if(!row||!(row.worked||row.didnt||row.notes))return;
+ C9.viewer="athlete";C9.kick="custom";C9.kickText="I just wrote my Daily Download in my journal. Respond like my coach in 2 short lines: give me props for what worked (be specific), then ask me ONE short question about what didn't work and what I'll do differently tomorrow.";
+ setTimeout(function(){go("c9")},900)}catch(e){console.error(e)}};
+/* props: Coach Noah calls out the wins (and says them out loud when voice is on) */
+var C9_PROPS=["That's the standard.","Stack another one tomorrow.","That's how habits get built.","Proud of you.","Keep that energy."];
+function c9PropsOn(){try{return c9On()&&c9Ok()&&myRole()!=="parent"&&myRole()!=="coach"}catch(e){return false}}
+function c9PropsFor(k){var s=0;try{s=rStreak(k)}catch(e){}var nm=k==="am"?"morning":"night",p=C9_PROPS[Math.floor(Math.random()*C9_PROPS.length)];
+ if(s===7||s===21||s===66||s===30||s===100)return "Coach Noah: "+s+" days straight on your "+nm+" routine! That's a real habit now. Proud of you.";
+ if(s>=2)return "Coach Noah: "+s+" days straight on your "+nm+" routine. "+p;return "Coach Noah: "+(k==="am"?"Morning":"Night")+" routine done. "+p}
+var _v29T=toast;toast=function(m){var out=m,say=null;try{if(typeof m==="string"&&c9PropsOn()){
+  if(RT&&RT.am&&m===RT.am.done){out=c9PropsFor("am");say=out}else if(RT&&RT.pm&&m===RT.pm.done){out=c9PropsFor("pm");say=out}
+  else if(/^(Extra work done|Home standard set)/.test(m)){out="Coach Noah: "+m;say=out}}}catch(e){}
+ _v29T.call(this,out);try{if(say&&C9.voice&&st.view!=="vx"&&typeof vxSay==="function"){vxUnlock();vxSay(say.replace(/^Coach Noah:\s*/,""))}}catch(e){}};
+(function(){var app=document.getElementById("nm9app");if(!app)return;
+ app.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("[data-v29]"):null;if(!b)return;
+  if(b.getAttribute("data-v29")==="seen"){lsSet(c9NoticeKey(),"seen");var n=document.getElementById("c9notice");if(n)n.remove()}})})();
+/* ===== /v29 ===== */
 boot();
 })();
 </script>
