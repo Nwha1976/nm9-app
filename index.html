@@ -2429,6 +2429,195 @@ var _v29T=toast;toast=function(m){var out=m,say=null;try{if(typeof m==="string"&
  app.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("[data-v29]"):null;if(!b)return;
   if(b.getAttribute("data-v29")==="seen"){lsSet(c9NoticeKey(),"seen");var n=document.getElementById("c9notice");if(n)n.remove()}})})();
 /* ===== /v29 ===== */
+/* ===== v30: Coach guide. One next step at a time instead of one long page ===== */
+var G30={v:"hub",k:null,step:0,ms:{},hold:0};
+function g30Pref(){return lsGet("nm9-home")==="full"?"full":"guide"}
+function g30Guided(){try{var r=myRole();if(r==="parent"||r==="coach")return false}catch(e){}return g30Pref()!=="full"}
+function g30AI(){try{var a=A(),r=myRole();return !!a&&c9On()&&c9Ok()&&c9AthAllowed(a)&&!C9.autoOff&&r!=="parent"&&r!=="coach"}catch(e){return false}}
+function g30Name(){var a=A();return esc(String((a&&a.name)||"").split(" ")[0])}
+function g30Hi(){var h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":"Good evening"}
+function g30Cnt(k){if(k==="am"||k==="pm"){var it=rItems(k);return {n:rDoneN(k),N:it.length}}var cs=choresOn(today,k);return {n:cs.filter(function(c){return cDone(today,c.id)}).length,N:cs.length}}
+function g30Self(){var a=A();return !!a&&(myRole()==="athlete"||!!(jr[a.id]&&jr[a.id].self))}
+function g30SetupLeft(){try{var a=A();if(!a||!g30Self()||!st.pushSt||lsGet("nm9-setup-hide-"+a.id))return null;var its=nm9SetupItems(),dn=its.filter(function(x){return x.d}).length;return dn<its.length?{n:dn,N:its.length}:null}catch(e){return null}}
+function g30JRow(){var a=A(),o=a&&jr[a.id];return o&&o.self?(o.rows[dk(today)]||{}):null}
+/* today's steps, in the order the coach walks them */
+function g30Steps(){var a=A(),out=[],h=new Date().getHours(),d=dk(today),c;if(!a)return out;
+ try{if(nm9NeedStart())out.push({id:"ms",t:"Word + gratitude",s:"Start your day right",ask:"You haven&rsquo;t started with the Word and your gratitude yet. Let&rsquo;s do that first.",ok:false,w:1})}catch(e){}
+ var su=g30SetupLeft();if(su&&dayNum()<=7)out.push({id:"setup",t:"Finish setting up",s:su.n+" of "+su.N+" done",ask:"Let&rsquo;s finish getting you set up. One step at a time.",ok:false,w:1});
+ try{if(dwOn()&&!dwHas(new Date())&&!(jr[a.id]&&jr[a.id].self))out.push({id:"dw",t:"Today&rsquo;s Word",s:"Read it and pray",ask:"God first. Ready for today&rsquo;s Word?",ok:false,w:h<12})}catch(e){}
+ if(!rHas()&&!su)out.push({id:"build",t:"Build my routines",s:"Morning + night, 2 minutes",ask:"Let&rsquo;s build your morning and night routine. Two minutes, one time.",ok:false,w:1});
+ if(listOf("am").length){c=g30Cnt("am");if(c.N)out.push({id:"am",t:"Morning routine",s:c.n?c.n+" of "+c.N+" done":c.N+" steps",ask:c.n?"You&rsquo;re "+c.n+" of "+c.N+" into your morning routine. Let&rsquo;s finish it.":"Ready to knock out your morning routine?",ok:c.n===c.N,w:h<14})}
+ try{if(g30AI()&&!c9Focus(a)&&!lsGet("nm9-c9-am-"+a.id+"-"+d))out.push({id:"focus",t:"Lock in my focus",s:"With Coach Noah",ask:"Let&rsquo;s lock in your ONE focus for today.",ok:false,w:h<17})}catch(e){}
+ if(listOf("train").length){c=g30Cnt("train");if(c.N)out.push({id:"train",t:nm9IsMe()?"My workout":"Extra work",s:c.n+" of "+c.N+" done",ask:nm9IsMe()?"Ready to get your workout in?":"Ready to get your extra work in? That&rsquo;s how starters are made.",ok:c.n===c.N,w:1})}
+ if(listOf("home").length){c=g30Cnt("home");if(c.N)out.push({id:"home",t:isPro()?"Life standard":"Home chores",s:c.n+" of "+c.N+" done",ask:isPro()?"Let&rsquo;s take care of your life standard.":"Let&rsquo;s take care of your home standard.",ok:c.n===c.N,w:1})}
+ var lg=st.log[d];out.push({id:"ci",t:"Daily check-in",s:lg?"Locked in &middot; "+lg.score:"5 areas &middot; about 60 seconds",ask:"How did today go? Let&rsquo;s check in. One area at a time.",ok:!!lg,w:h>=14});
+ if(listOf("pm").length){c=g30Cnt("pm");if(c.N)out.push({id:"pm",t:"Night routine",s:c.n?c.n+" of "+c.N+" done":c.N+" steps",ask:"Time to set up tomorrow. Ready for your night routine?",ok:c.n===c.N,w:h>=16})}
+ var jrow=g30JRow();if(jrow)out.push({id:"jr",t:"Daily Download",s:"What worked, what didn&rsquo;t",ask:"Last one: your Daily Download. What worked today and what didn&rsquo;t?",ok:!!(jrow.worked||jrow.didnt||jrow.notes),w:h>=17});
+ return out}
+function g30Gate(){var h=new Date().getHours();return h<14||G30.v==="ms"}
+function g30Next(){var S=g30Steps();for(var i=0;i<S.length;i++)if(S[i].w&&!S[i].ok)return S[i];return null}
+function g30Say(html,sub){var ai=g30AI();return '<section class="g30coach"><div class="g30av" aria-hidden="true">NM<span>9</span></div><div class="g30bub"><div class="eyebrow">'+(sub||(ai?'Coach Noah':'Your daily guide'))+'</div><p>'+html+'</p></div></section>'}
+function g30NextHTML(lead){var n=g30Next();if(!n)return '';return '<button class="g30next" data-g30="do" data-s="'+n.id+'"><span class="eyebrow" style="color:#04121d">'+(lead||'Next step')+'</span><b>'+n.t+'</b><small>'+n.s+'</small><i aria-hidden="true">&rarr;</i></button>'}
+function g30AllDone(){var h=new Date().getHours();return h<14?"Morning&rsquo;s handled. Go win the day. Check back in tonight.":"Everything&rsquo;s done today. That&rsquo;s the standard. Proud of you."}
+function g30Home(){return '<button class="btn ghost" data-act="ath">Home</button>'}
+/* ---- the Coach home ---- */
+function g30Tiles(nx){var a=A(),T=[],c,d=dk(today);
+ if(!rHas())T.push({s:"build",t:"My routines",u:"Build them (2 min)"});
+ ["am","pm"].forEach(function(k){if(!listOf(k).length)return;c=g30Cnt(k);T.push({s:k,t:k==="am"?"Morning routine":"Night routine",u:!c.N?"Nothing today":c.n===c.N?"Done &#10003;":c.n+" of "+c.N,ok:c.N>0&&c.n===c.N})});
+ var lg=st.log[d];T.push({s:"ci",t:"Daily check-in",u:lg?"Locked in &middot; "+lg.score:"Not yet",ok:!!lg});
+ var q=0;try{q=curGoals("q").length}catch(e){}T.push({s:"goals",t:isRookie()?"My goals":"90-day targets",u:q?q+" target"+(q>1?"s":""):"Set them"});
+ if(g30AI()){var fo=c9Focus(a);var fs=String(fo||"");T.push({s:"coach",t:"Coach Noah",u:fo?"Focus: "+esc(fs.length>26?fs.slice(0,24).replace(/[\s,;.]+$/,"")+"\u2026":fs):"Talk it through"})}
+ var jrow=g30JRow();if(jrow)T.push({s:"jr",t:"Journal",u:(jrow.worked||jrow.didnt)?"Done &#10003;":jrow.grateful?"Gratitude &#10003;":"Not yet",ok:!!(jrow.worked||jrow.didnt)});
+ ["train","home"].forEach(function(k){if(!listOf(k).length)return;c=g30Cnt(k);T.push({s:k,t:k==="train"?(nm9IsMe()?"My workout":"Extra work"):(isPro()?"Life standard":"Home chores"),u:!c.N?"Nothing today":c.n===c.N?"Done &#10003;":c.n+" of "+c.N,ok:c.N>0&&c.n===c.N})});
+ return '<div class="g30grid">'+T.map(function(x){return '<button class="g30t'+(x.ok?' ok':'')+(nx&&nx.id===x.s?' nx':'')+'" data-g30="do" data-s="'+x.s+'"><b>'+x.t+'</b><small>'+x.u+'</small></button>'}).join('')+'</div>'}
+function g30More(vx){var C=[],a=A();
+ try{if(dwOn())C.push(["dw","Daily Word"])}catch(e){}
+ C.push(["fuel","Fuel &amp; sleep"],["mind","Mindset"]);
+ if(!nm9IsMe())C.push(["gpa","Grades"]);
+ var su=g30SetupLeft();if(su)C.push(["setup","Finish setup ("+su.n+"/"+su.N+")"]);
+ C.push(["full","Show everything"]);
+ return '<div class="chips g30more">'+(vx?'<button class="chip g30vxc" data-vx="go" data-k="'+vx[0]+'">'+vx[1]+'</button>':'')+C.map(function(x){return '<button class="chip" data-g30="do" data-s="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'}
+function g30HubHTML(){var a=A(),d=dk(today),nx=g30Next(),s=streak(),fo=c9Focus(a),r=(g30AI()&&C9.cache)?C9.cache["m:"+a.id+":"+d]:null,L=[];
+ L.push('<span class="g30hi">'+g30Hi()+', '+g30Name()+'.</span>');
+ if(r&&r.headline)L.push(esc(r.headline));else if(s>1)L.push(s+' days strong. Keep it going.');else L.push('Day '+dayNum()+'. Let&rsquo;s set the standard.');
+ if(fo)L.push('<b>Your focus:</b> '+esc(fo));
+ L.push('<b>'+(nx?nx.ask:g30AllDone())+'</b>');
+ var vk=new Date().getHours()<14?"am":"pm",vx=null;try{if(vxCanSpeak()&&listOf(vk).length&&!rFull(vk,today))vx=[vk,'&#127908; Talk me through my '+(vk==="am"?"morning":"night")]}catch(e){}
+ return g30Say(L.join('<br>'),(g30AI()?'Coach Noah':'Your daily guide')+' &middot; Day '+dayNum())+
+ (st.note&&st.note.text&&!isPro()?'<div class="note"><div class="eyebrow">Message from '+esc(st.note.from_name||'Parent')+'</div><p>'+esc(st.note.text)+'</p></div>':'')+
+ g30NextHTML()+
+ '<div class="eyebrow g30lbl">'+(nx?'Or pick where to go':'Where do you want to go?')+'</div>'+g30Tiles(nx)+g30More(vx)+
+ ((nm9FamHTML()+nm9MeNudgeHTML())?'<button class="g30back" data-g30="do" data-s="fam">For parents: add a login or set up your own standard &rarr;</button>':'')}
+/* ---- one-thing screens ---- */
+function g30RtHTML(k){var R=RT[k],c=g30Cnt(k),full=c.N>0&&c.n===c.N,s=rStreak(k);
+ if(!listOf(k).length)return g30Say('Let&rsquo;s build your '+(k==="am"?"morning":"night")+' routine first. Two minutes, one time.')+'<button class="btn" data-act="rt" data-k="'+k+'">Build my routine</button>'+g30Home();
+ if(full)return g30Say('<b>'+esc(R.done)+'</b>'+(s>1?'<br>'+s+' days straight. That&rsquo;s a habit forming.':''))+(g30NextHTML("Next up")||g30Say(g30AllDone()))+g30Home();
+ st.rOpen[k]=true;var h=routineCardHTML(k,true).replace(/<button class="link" data-act="ropen"[^>]*>Hide<\/button>/,'');
+ return g30Say(c.n?'Nice. '+c.n+' down, '+(c.N-c.n)+' to go. Keep going.':'One step at a time. Tap each one as you finish it.')+h+g30Home()}
+function g30ListHTML(k){var c=g30Cnt(k),full=c.N>0&&c.n===c.N,h=todayListHTML(k);
+ if(full)return g30Say('<b>'+(k==="train"?'Extra work done. That&rsquo;s how starters are made.':'Every chore done. Home standard set.')+'</b>')+h+(g30NextHTML("Next up")||g30Say(g30AllDone()))+g30Home();
+ return g30Say(k==="train"?'Get after it. Tap each one when it&rsquo;s done.':'Knock these out. Tap each one when it&rsquo;s done.')+h+g30Home()}
+function g30Dim(d,dr){return '<section class="card"><div class="dim-h"><div><h3>'+d.n+'</h3><small>'+d.d+'</small></div><span class="sc num">'+(dr.rates[d.k]?scoreOf(dr,d.k)+'/100':'')+'</span></div>'+
+ d.s.map(function(t,i){return '<button class="chk" data-k="'+d.k+'" data-i="'+i+'" aria-pressed="'+!!dr.checks[d.k][i]+'"><span class="box"></span>'+t+'</button>'}).join('')+
+ '<div class="rate"><span>How did you do?</span>'+[1,2,3,4,5].map(function(v){return '<button data-r="'+d.k+'" data-v="'+v+'" aria-pressed="'+(dr.rates[d.k]===v)+'" aria-label="'+d.n+' '+v+' of 5">'+v+'</button>'}).join('')+'</div></section>'}
+function g30CiHTML(){var dr=st.draft,N=DIMS.length,i=Math.max(0,Math.min(G30.step,N)),done=!!st.log[dk(today)];
+ var dots='<div class="g30dots" aria-label="Step '+(i+1)+' of '+(N+1)+'">'+DIMS.concat([0]).map(function(x,j){return '<i class="'+(j<i?'y':j===i?'on':'')+'"></i>'}).join('')+'</div>';
+ if(i<N){var d=DIMS[i];
+  return dots+g30Say((i===0?'Let&rsquo;s check in. One area at a time.<br>':'')+'<b>'+d.n+'.</b> Tap what you did, then rate yourself 1 to 5.','Daily check-in &middot; '+(i+1)+' of '+(N+1))+g30Dim(d,dr)+
+  '<div class="row2"><button class="btn ghost" '+(i?'data-g30="cib"':'data-act="ath"')+'>'+(i?'Back':'Home')+'</button><button class="btn" data-g30="cin">Next &rarr;</button></div>'+
+  (i===0&&g30AI()&&!done?'<button class="link" data-c9="ci" style="align-self:center;font-size:14px">Rather talk it through? Check in by chat with Coach Noah &rarr;</button>':'')}
+ var rated=DIMS.filter(function(x){return dr.rates[x.k]}).length===N,live=rated?dayScore(dr):null;
+ return dots+g30Say('Last one. What&rsquo;s your win of the day?','Daily check-in &middot; '+(N+1)+' of '+(N+1))+
+ '<section class="card">'+DIMS.map(function(x,j){return '<button class="g30row" data-g30="cij" data-i="'+j+'"><span>'+x.n+'</span><b class="num">'+(dr.rates[x.k]?scoreOf(dr,x.k):'Rate it &rarr;')+'</b></button>'}).join('')+
+ '<label class="f">Win of the day<input type="text" id="win" maxlength="120" placeholder="One thing you did right today" value="'+esc(dr.win||'')+'"></label></section>'+
+ '<button class="btn" data-act="submit">'+(done?'Update check-in':'Lock in today')+(live!=null?' &middot; '+live:'')+'</button>'+
+ '<button class="btn ghost" data-g30="cib">Back</button>'}
+function g30SetupHTML(){var h=nm9TopHTML();if(!h)return null;var a=A(),its=[];try{its=nm9SetupItems()}catch(e){}
+ var jo=its.some(function(x){return x.k==="jr"&&!x.d});
+ return g30Say('Let&rsquo;s get you set up. Tap the next one and I&rsquo;ll show you how.')+h+(jo?nm9JCardHTML():'')+g30Home()}
+/* ---- Morning Start, one step per screen ---- */
+function g30MsSteps(){var a=A();if(!a)return;var key=a.id+"-"+dk(today),step=G30.ms[key]||1;
+ var gi=root.querySelector("#s-grateful");if(!gi)return;var gc=gi.closest("section.card");if(!gc)return;
+ var c9c=root.querySelector("#c9today");if(c9c)c9c.style.display="none";
+ var word=null,cards=root.querySelectorAll("section.card");for(var i=0;i<cards.length;i++){var e=cards[i].querySelector(".eyebrow");if(cards[i]!==gc&&e&&/Daily Word/.test(e.textContent))word=cards[i]}
+ var N=(word?2:1)+(g30AI()&&new Date().getHours()<17?1:0),cur=word?step:1,lbl=word?(step===1?'Word &amp; prayer':'Gratitude'):'Gratitude';
+ var bar='<div class="g30dots" aria-label="Step '+cur+' of '+N+'">'+Array.apply(null,Array(N)).map(function(x,j){return '<i class="'+(j+1<cur?'y':j+1===cur?'on':'')+'"></i>'}).join('')+'</div><div class="eyebrow g30lbl">Step '+cur+' of '+N+' &middot; '+lbl+'</div>';
+ var hero=root.querySelector("section.hero");if(hero)hero.insertAdjacentHTML("afterend",bar);
+ if(!word)return;
+ if(step===1){gc.style.display="none";word.insertAdjacentHTML("beforeend",'<button class="btn" data-g30="ms2" style="margin-top:4px">Amen &middot; Next &rarr;</button>');return}
+ word.style.display="none";var vx=root.querySelector(".vxcta");if(vx)vx.style.display="none";
+ var sb=gc.querySelector("[data-nj='sgo']");if(sb)sb.innerHTML=(g30AI()&&new Date().getHours()<17?'Save &middot; Coach Noah is next':'Save &middot; Next')+' &rarr;';
+ gc.insertAdjacentHTML("afterend",'<button class="link" data-g30="ms1" style="align-self:center;font-size:14px">&larr; Back to today&rsquo;s Word</button>')}
+/* ---- dispatch: Today renders the guide unless they chose everything ---- */
+var _g30RA=renderAth;renderAth=function(){var a=A();if(!a)return _g30RA.apply(this,arguments);
+ var need=false;try{need=nm9NeedStart()}catch(e){}
+ var gd=g30Guided();
+ _g30RA.apply(this,arguments);
+ if(st.view!=="ath")return;
+ try{
+ if(!gd)return;
+ if(need&&g30Gate()){G30.v="ms";g30MsSteps();return}
+ if(G30.v==="full"){var hd=root.querySelector("header.top");if(hd)hd.insertAdjacentHTML("afterend",'<button class="g30back" data-g30="do" data-s="hub">&larr; Coach home (one step at a time)</button>');return}
+ var h=null;
+ if(G30.v==="rt")h=g30RtHTML(G30.k==="pm"?"pm":"am");
+ else if(G30.v==="list")h=g30ListHTML(G30.k==="home"?"home":"train");
+ else if(G30.v==="ci")h=g30CiHTML();
+ else if(G30.v==="fuel")h=g30Say('Fuel, water and sleep. Tap as you go.')+fuelCardHTML()+g30Home();
+ else if(G30.v==="dw"){if(dwOn()&&!dwHas(new Date()))h=g30Say('God first. Read it, then pray it.')+dwCardHTML()+g30Home();else G30.v="hub"}
+ else if(G30.v==="setup"){h=g30SetupHTML();if(!h)G30.v="hub"}
+ else if(G30.v==="jr"){var jo=g30JRow();if(jo){var so=st.jOpen,jd=!!(jo.worked||jo.didnt||jo.notes);st.jOpen=true;h=g30Say(jd?'Logged. Honest, every day. That&rsquo;s how you get better.':'What worked today? What didn&rsquo;t? This is just for you.')+nm9JCardHTML()+(jd?g30NextHTML("Next up"):'')+g30Home();st.jOpen=so}else G30.v="hub"}
+ else if(G30.v==="fam"){var fm=nm9FamHTML()+nm9MeNudgeHTML();if(fm)h=g30Say('For parents and coaches.')+fm+g30Home();else G30.v="hub"}
+ if(h===null){G30.v="hub";h=g30HubHTML()}
+ root.innerHTML=header()+athSwitch()+h+foot()}catch(e){console.error(e)}};
+function g30Show(v,k){G30.v=v;G30.k=k||null;if(st.view!=="ath"){G30.hold=1;go("ath")}else renderAth();try{window.scrollTo(0,0)}catch(e){}}
+function g30Do(s){var a=A();if(!a)return;
+ if(s==="am"||s==="pm"){g30Show("rt",s);return}
+ if(s==="train"||s==="home"){g30Show("list",s);return}
+ if(s==="ci"){var i=0;while(i<DIMS.length&&st.draft.rates[DIMS[i].k])i++;G30.step=st.log[dk(today)]?0:i;g30Show("ci");return}
+ if(s==="focus"){lsSet("nm9-c9-am-"+a.id+"-"+dk(today),1);C9.viewer="athlete";C9.kick="custom";C9.kickText="Help me lock in my ONE focus for today. Start with yesterday's commitment in one line, then ask me what my ONE focus is today.";go("c9");return}
+ if(s==="coach"){C9.viewer="athlete";go("c9");return}
+ if(s==="jr"){g30Show("jr");return}
+ if(s==="jrh"){go("jrnl");return}
+ if(s==="goals"){go("goals");return}
+ if(s==="build"){st.rk="am";rf={title:""};go("rt");return}
+ if(s==="mind"){go("mind");return}
+ if(s==="gpa"){go("gpa");return}
+ if(s==="setup"||s==="dw"||s==="fuel"||s==="full"||s==="hub"||s==="ms"||s==="fam"){g30Show(s);return}
+ g30Show("hub")}
+var _g30Go=go;go=function(v){try{if(v==="ath"&&st.view!=="ath"&&!G30.hold)G30.v="hub";G30.hold=0}catch(e){}return _g30Go.apply(this,arguments)};
+/* after the check-in: what's next */
+var _g30RD=renderDone;renderDone=function(){_g30RD.apply(this,arguments);try{G30.v="hub";if(!g30Guided())return;var b=root.querySelector('.center [data-act="ath"]');if(!b)return;var n=g30NextHTML("Next up");if(n){b.insertAdjacentHTML("beforebegin",n);b.textContent="Home"}}catch(e){}};
+/* in the Coach Noah chat: once you've talked, the coach points to the next step */
+var _g30RC=renderC9Chat;renderC9Chat=function(){_g30RC.apply(this,arguments);try{if(st.view!=="c9"||C9.viewer==="parent"||C9.busy||!g30Guided())return;var a=A();
+ var ai=root.querySelectorAll(".c9b.ai").length;if(!(ai>=2||c9Focus(a)))return;var n=g30NextHTML("Ready? Next up");if(!n)return;
+ var rows=root.querySelectorAll(".row2"),r=rows[rows.length-1];if(r)r.insertAdjacentHTML("beforebegin",n)}catch(e){}};
+/* Coach Noah's morning note lands on the home screen when it arrives */
+var _g30TF=c9TodayFill;c9TodayFill=function(){_g30TF.apply(this,arguments);try{if(st.view==="ath"&&g30Guided()&&G30.v==="hub"&&root.querySelector(".g30grid"))keep(renderAth)}catch(e){}};
+var _g30CT=c9TodayHTML;c9TodayHTML=function(){try{if(st.view==="ath"&&g30Guided()&&nm9NeedStart())return ''}catch(e){}return _g30CT.apply(this,arguments)};
+/* Settings: pick the home screen */
+var _g30RM=renderMenu;renderMenu=function(){_g30RM.apply(this,arguments);try{var r=myRole();if(r==="parent"||r==="coach")return;var p=g30Pref(),hero=root.querySelector("section.hero");if(!hero)return;
+ hero.insertAdjacentHTML("afterend",'<section class="card" id="g30pref"><h2>Home screen</h2><p class="muted" style="font-size:14.5px;margin:0">Coach guide shows your next step and a few simple choices. Everything puts it all on one page.</p><div class="seg" style="align-self:flex-start"><button data-g30="pref" data-v="guide" aria-pressed="'+(p==="guide")+'">Coach guide</button><button data-g30="pref" data-v="full" aria-pressed="'+(p==="full")+'">Everything</button></div></section>')}catch(e){}};
+(function(){var app=document.getElementById("nm9app");if(!app)return;
+ app.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest('[data-act="ath"]'):null;if(b)G30.v="hub"},true);
+ app.addEventListener("change",function(e){if(e.target&&e.target.id==="athsel")G30.v="hub"},true);
+ app.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("[data-g30]"):null;if(!b)return;var k=b.getAttribute("data-g30"),a=A();
+  if(k==="do"){g30Do(b.getAttribute("data-s"));return}
+  if(k==="cin"){var d=DIMS[G30.step];if(d&&!st.draft.rates[d.k]){toast("Tap 1 to 5 for "+d.n+" first");return}G30.step++;renderAth();window.scrollTo(0,0);return}
+  if(k==="cib"){G30.step=Math.max(0,G30.step-1);renderAth();window.scrollTo(0,0);return}
+  if(k==="cij"){G30.step=+b.getAttribute("data-i")||0;renderAth();window.scrollTo(0,0);return}
+  if(k==="ms2"||k==="ms1"){if(a)G30.ms[a.id+"-"+dk(today)]=k==="ms2"?2:1;renderAth();window.scrollTo(0,0);var g=document.getElementById("s-grateful");if(g&&k==="ms2")try{g.focus({preventScroll:true})}catch(x){}return}
+  if(k==="pref"){lsSet("nm9-home",b.getAttribute("data-v")==="full"?"full":"guide");G30.v="hub";renderMenu();toast(g30Pref()==="full"?"Home shows everything on one page.":"Home is your Coach guide again.");return}});
+ /* rating an area moves you to the next one */
+ app.addEventListener("click",function(e){if(st.view!=="ath"||G30.v!=="ci"||!g30Guided())return;var b=e.target&&e.target.closest?e.target.closest("[data-r]"):null;if(!b)return;var i=G30.step;
+  setTimeout(function(){if(st.view==="ath"&&G30.v==="ci"&&G30.step===i&&i<DIMS.length){G30.step=i+1;renderAth();window.scrollTo(0,0)}},450)});
+})();
+(function(){if(document.getElementById("g30css"))return;var c=document.createElement("style");c.id="g30css";c.textContent=
+".g30coach{display:flex;gap:12px;align-items:flex-start}"+
+".g30av{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--panel2);border:1px solid rgba(58,180,255,.55);font-family:var(--fd);font-weight:800;font-size:13px;letter-spacing:0;white-space:nowrap}"+
+".g30av span{color:var(--accent)}"+
+".g30bub{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:18px;border-top-left-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}"+
+".g30bub p{margin:0;font-size:15.5px;line-height:1.5}"+
+".g30hi{font-family:var(--fd);font-size:25px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.15}"+
+".g30next{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;width:100%;text-align:left;border:0;border-radius:16px;padding:14px 16px;background:linear-gradient(180deg,#5cc3ff,var(--accent));color:var(--ink);box-shadow:0 10px 30px rgba(58,180,255,.25);cursor:pointer}"+
+".g30next .eyebrow{color:var(--ink);opacity:.8;font-weight:700;grid-column:1}"+
+".g30next b{grid-column:1;font-family:var(--fd);font-size:24px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;line-height:1.1}"+
+".g30next small{grid-column:1;font-size:13.5px;font-weight:600;opacity:.8}"+
+".g30next i{grid-column:2;grid-row:1/4;font-style:normal;font-size:28px;font-weight:800}"+
+".g30lbl{margin-top:2px}"+
+".g30grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}"+
+".g30t{display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 13px;min-height:66px;color:inherit;cursor:pointer}"+
+".g30t b{font-family:var(--fd);font-size:17.5px;text-transform:uppercase;letter-spacing:.03em;line-height:1.1}"+
+".g30t small{font-size:12.5px;color:var(--muted)}"+
+".g30t.ok{border-color:rgba(61,220,151,.5)}.g30t.ok small{color:var(--good)}"+
+".g30t.nx{border-color:rgba(58,180,255,.8)}"+
+".g30vxc{border-color:rgba(58,180,255,.6);color:var(--accent)}"+
+".g30more{justify-content:flex-start}"+
+".g30dots{display:flex;gap:6px}.g30dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}.g30dots i.y{background:var(--good)}.g30dots i.on{background:var(--accent)}"+
+".g30row{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;color:inherit;font-size:15.5px;text-align:left;cursor:pointer}"+
+".g30row b{color:var(--accent)}"+
+".g30back{align-self:flex-start;background:none;border:0;color:var(--accent);font-size:14.5px;font-weight:600;padding:4px 0;cursor:pointer}";
+document.head.appendChild(c)})();
+/* ===== /v30 ===== */
 boot();
 })();
 </script>
