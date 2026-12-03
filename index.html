@@ -1549,7 +1549,7 @@ function nm9OthersAth(a){a=a||A();if(!a||myRole()==="athlete"||a.sport==="My Sta
 var _nm9Go2=go;go=function(v){var a=A();if(v==="ath"&&a&&myRole()!=="athlete"&&a.sport!=="My Standard"){if(!(a.id in axList)){axList[a.id]=null;axLoad(a.id).then(function(){if(st.view==="ath"&&nm9OthersAth())go("par")})}else if(nm9OthersAth()){v="par"}}return _nm9Go2.call(this,v)};
 var _nm9RP2=renderPar;renderPar=function(){_nm9RP2.apply(this,arguments);try{var a=A();if(a&&nm9OthersAth()&&root.firstElementChild){root.firstElementChild.insertAdjacentHTML("afterend",'<div class="card" style="margin:0 0 14px"><p class="muted" style="margin:0;font-size:14px">'+esc(a.name)+' checks in from their own phone. This is your view of their day. Only '+esc(a.name)+' can check it off.</p></div>')}}catch(e){}};
 
-/* ===== v27: Coach Noah (AI accountability coach) — setup chat at login, coach chat, morning message, check-in follow-up, weekly report ===== */
+/* ===== v27: Coach Noah (AI accountability coach) \u2014 setup chat at login, coach chat, morning message, check-in follow-up, weekly report ===== */
 var C9={status:null,stP:null,msgs:{},loaded:{},acts:{},reps:{},busy:false,onb:null,cache:{},viewer:"athlete",after:null,kick:null,err:null,draft:"",form:false,rec:null,notes:{}};
 (function(){try{var cs=document.createElement("style");cs.textContent=
 "#nm9app .c9msgs{display:flex;flex-direction:column;gap:10px;min-height:90px}"+
@@ -1642,7 +1642,7 @@ function renderC9Consent(){var a=A(),rk=a&&lvOf(a)==="rookie"&&myRole()==="athle
  '<section class="card"><ul class="c9ul"><li><b>Sets you up</b> in a quick chat, one question at a time</li><li><b>Checks you in</b> every day in a 60-second chat</li><li><b>Holds you to it:</b> one commitment a day, and it follows up</li><li><b>Pushes you</b> when you\'re cruising, and makes the next step winnable when it\'s hard</li><li><b>Celebrates you:</b> streaks, personal bests and goals hit</li><li><b>Weekly report</b> for parents and coaches</li></ul></section>'+
  '<section class="card c9priv"><div class="eyebrow">Before you turn it on</div><p>Coach Noah is an <b>AI coach</b> built on the standards of NM9 founder Noah Mifsud. It is not Noah himself. It is powered by Claude, an AI model made by <b>Anthropic</b>. When you use it, NM9 sends Anthropic what you type to Coach Noah, plus the athlete\'s first name, sport, position, level, goals, check-ins, routines and training list.</p><p><b>Never sent:</b> your email, password or parent PIN. Your private journal is never sent unless you choose to turn on &ldquo;Let Coach Noah read my journal&rdquo; (13 and up). Anthropic uses it only to write Coach Noah\'s replies and doesn\'t train its AI on it. Coach Noah keeps short notes from your chats (like what drives you and big dates) so it can coach you better; see or delete them anytime in Settings.</p><p>Your chats are private to your login. Coach Noah is an AI and can make mistakes. It is not a doctor or counselor. Turn it off anytime in Settings. <a href="https://nm9performance.com/privacy" target="_blank" rel="noopener">Privacy policy</a></p>'+
  (rk?'<p style="color:var(--warn)">Rookie athletes (under 13): a parent also turns Coach Noah on from the Parent / Coach tab.</p>':'')+'</section>'+
- '<button class="btn" data-c9="allow">'+(onb?'Allow Coach Noah &amp; start':'Allow Coach Noah')+'</button><button class="btn ghost" data-c9="later">'+(onb?'Set up without AI':'Not now')+'</button>'+foot()}
+ '<p class="muted" style="font-size:13px;text-align:center;margin:4px 0 0">Tapping the button below turns Coach Noah on. You can turn it off anytime in Settings.</p><button class="btn" data-c9="allow">'+(onb?'Let&rsquo;s go: set me up':'Turn on Coach Noah')+'</button><button class="btn ghost" data-c9="later">'+(onb?'Set up without AI':'Not now')+'</button>'+foot()}
 async function c9Allow(btn){btn.disabled=true;
  try{if(LIVE){var u=await DB.session();var r=await sb.from("ai_consent").upsert({user_id:u.id,email:String(u.email||"").toLowerCase(),version:1});if(r.error)throw r.error}else lsSet("nm9-c9-consent",1);
   C9.status=C9.status||{enabled:true};C9.status.consent=true;lsSet("nm9-c9-intro-"+(st.myEmail||""),1);toast("Coach Noah is on");
@@ -1762,7 +1762,7 @@ function c9PlanHTML(s){if(s.who==="update")return c9UpdHTML(s);var lvk=s.who==="
  var GL={year:"1-year",q:"90-day",m:"30-day"};
  var gl=(s.goals||[]).map(function(g){return '<li>'+esc(GL[g.level]||g.level)+': '+esc(g.title)+(g.kind==="num"&&g.target_val!=null?' ('+esc(fmtV(g.start_val,g.unit))+' &rarr; '+esc(fmtV(g.target_val,g.unit))+')':'')+'</li>'}).join('');
  return '<section class="card c9card c9plan"><div class="eyebrow">Your plan &middot; check it, then start</div>'+
- '<div class="dim-h"><div><h3>'+esc(s.athlete_name||"")+'</h3><small>'+(s.who==="adult"?'My Standard':esc([s.sport,s.position].filter(Boolean).join(' · ')))+(s.grad_year?' &middot; Class of '+s.grad_year:'')+'</small></div>'+lvBadge(lvk)+'</div>'+
+ '<div class="dim-h"><div><h3>'+esc(s.athlete_name||"")+'</h3><small>'+(s.who==="adult"?'My Standard':esc([s.sport,s.position].filter(Boolean).join(' \u00b7 ')))+(s.grad_year?' &middot; Class of '+s.grad_year:'')+'</small></div>'+lvBadge(lvk)+'</div>'+
  ((s.more_athletes||[]).length?'<div><b>Also adding</b><p class="muted">'+s.more_athletes.map(function(x){return esc(x.name)+(x.sport?' ('+esc(x.sport)+(x.grad_year?' &middot; '+x.grad_year:'')+')':'')}).join(', ')+'. Set up their goals later with Coach Noah.</p></div>':'')+
  (s.why?'<div><b>Why</b><p class="muted">'+esc(s.why)+(s.means?' &middot; '+esc(s.means):'')+'</p></div>':'')+
  (gl?'<div><b>Goals</b><ul class="c9ul">'+gl+'</ul></div>':'')+
@@ -1788,7 +1788,7 @@ async function c9Apply(btn){var s=C9.onb&&C9.onb.setup;if(!s)return;var who=s.wh
  for(var iv=0;iv<inv.length;iv++){if(inv[iv].em&&!c9EmailOK(inv[iv].em)){toast("Check the email for "+(inv[iv].x.label||inv[iv].x.role));var ie=$("#c9inv-"+iv);if(ie)ie.focus();return}}
  if(mgr&&!/^\d{4}$/.test(pin)){toast("Create a 4-digit "+(who==="coach"?"coach":"parent")+" PIN");var pe=$("#c9pin");if(pe)pe.focus();return}
  if(who==="self"){if(!(($("#c9s16")||{}).checked)){toast("Check the 16+ box, or have a parent set it up");return}if(s.grad_year&&autoLevel({grad_year:s.grad_year})==="rookie"){toast("Under 16? A parent or coach sets up the account");return}}
- btn.disabled=true;btn.textContent="Building your standard…";
+ btn.disabled=true;btn.textContent="Building your standard\u2026";
  try{
   await DB.saveFamily(mgr?{parent_name:s.parent_name||(who==="coach"?"Coach":"Parent"),pin_hash:await sha(pin)}:{parent_name:s.athlete_name});
   var ath={name:s.athlete_name,sport:who==="adult"?"My Standard":(s.sport||null),grad_year:who==="adult"?null:(s.grad_year||null),start_date:dk(today)};
@@ -1832,16 +1832,16 @@ function c9GreetHTML(){var a=A(),n=esc(String((a&&a.name)||"").split(" ")[0]);
  return '<div class="c9b ai">'+(C9.viewer==="parent"?'Hey. I\'m Coach Noah. I can see '+n+'\'s check-ins, goals and routines. Ask me how '+n+' is doing, or how to support them this week.':'Hey '+n+'. I\'m Coach Noah, your AI coach. Ask me anything: your goals, a slump, a big game, or how to use the app. What\'s on your mind?')+'</div>'}
 function c9ActsHTML(list){if(!list||!list.length||C9.busy)return '';var GL={year:"1-year goal",q:"90-day goal",s:"60-day goal",m:"30-day goal",w:"This week's goal",d:"Today's goal"};
  return '<div class="c9acts">'+list.map(function(x,i){var t,sub;
-  if(x.type==="goal"){t=x.title;sub=GL[x.level]+(x.kind==="num"&&x.target_val!=null?' · '+fmtV(x.start_val,x.unit)+' → '+fmtV(x.target_val,x.unit):'')}
+  if(x.type==="goal"){t=x.title;sub=GL[x.level]+(x.kind==="num"&&x.target_val!=null?' \u00b7 '+fmtV(x.start_val,x.unit)+' \u2192 '+fmtV(x.target_val,x.unit):'')}
   else if(x.type==="step"){t=x.title;sub=(x.routine==="am"?"Morning":"Night")+" routine step"}
-  else if(x.type==="train"){t=x.title;sub="Training standard · "+c9Days(x.days)}
-  else if(x.type==="athlete"){t=x.title;sub="New athlete"+(x.sport?" · "+x.sport:"")+(x.grad_year?" · Class of "+x.grad_year:"")}
+  else if(x.type==="train"){t=x.title;sub="Training standard \u00b7 "+c9Days(x.days)}
+  else if(x.type==="athlete"){t=x.title;sub="New athlete"+(x.sport?" \u00b7 "+x.sport:"")+(x.grad_year?" \u00b7 Class of "+x.grad_year:"")}
   else if(x.type==="invite"){return c9InviteCardHTML(x,i)}
   else if(x.type==="journal"){return x.done||c9JrOn()?'':(c9JrAllowed()?c9JrOfferHTML():'')}
   else if(x.type==="access"){var RN={athlete:"Athlete",parent:"Parent",coach:"Coach"},an=String((A()&&A().name)||"").split(" ")[0];
-   return '<div class="c9act'+(x.done?' done':'')+'"><div style="flex:1;min-width:0"><b>'+esc(x.title)+'</b><small>'+RN[x.role]+' login &middot; '+(x.scope==="all"&&x.role!=="athlete"?'all my athletes':esc(an))+'</small>'+(x.done?'':'<input type="email" id="c9ax-'+i+'" inputmode="email" autocomplete="off" placeholder="Their email" style="margin-top:8px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2,#101a26);color:inherit;font:inherit;font-size:16px">')+'</div><button data-c9a="'+i+'"'+(x.done?' disabled':'')+'>'+(x.done?'Added ✓':'Give access')+'</button></div>'}
+   return '<div class="c9act'+(x.done?' done':'')+'"><div style="flex:1;min-width:0"><b>'+esc(x.title)+'</b><small>'+RN[x.role]+' login &middot; '+(x.scope==="all"&&x.role!=="athlete"?'all my athletes':esc(an))+'</small>'+(x.done?'':'<input type="email" id="c9ax-'+i+'" inputmode="email" autocomplete="off" placeholder="Their email" style="margin-top:8px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2,#101a26);color:inherit;font:inherit;font-size:16px">')+'</div><button data-c9a="'+i+'"'+(x.done?' disabled':'')+'>'+(x.done?'Added \u2713':'Give access')+'</button></div>'}
   else{return '<button class="btn ghost" data-c9a="'+i+'" style="font-size:16px;padding:12px">'+esc(x.label||"Open")+' &rarr;</button>'}
-  return '<div class="c9act'+(x.done?' done':'')+'"><div><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><button data-c9a="'+i+'"'+(x.done?' disabled':'')+'>'+(x.done?'Added ✓':'Add')+'</button></div>'}).join('')+'</div>'}
+  return '<div class="c9act'+(x.done?' done':'')+'"><div><b>'+esc(t)+'</b><small>'+esc(sub)+'</small></div><button data-c9a="'+i+'"'+(x.done?' disabled':'')+'>'+(x.done?'Added \u2713':'Add')+'</button></div>'}).join('')+'</div>'}
 function renderC9Chat(){var a=A();if(!a){go("ath");return}
  if(!C9.status){root.innerHTML=header()+'<div class="center"><p class="muted">Loading Coach Noah&hellip;</p></div>'+foot();c9St().then(function(){if(st.view==="c9")renderC9Chat()});return}
  if(!c9On()){root.innerHTML=header()+'<div class="center"><div class="eyebrow">Coach Noah</div><h1>Almost here.</h1><p class="muted">Coach Noah is being switched on. Check back soon.</p><button class="btn ghost" data-act="ath">Back</button></div>'+foot();return}
@@ -2142,6 +2142,215 @@ function c9Mock(b){return new Promise(function(res){setTimeout(function(){var a=
  if(b.mode==="weekly")return res({headline:"Consistent week, sleep slipping",summary:n+" checked in most days this week and the overall score held steady. Spiritual and Emotional are the strongest areas. Physical dipped late in the week, mostly from short sleep.",wins:["Checked in 6 of 7 days","Led warm-ups twice","Morning routine done 5 days"],watch:["Sleep under 8 hours on 3 nights","Physical score down 6 points"],ask_tonight:"What's one thing that would make it easier to be in bed by 10?",note_draft:"Proud of how you kept showing up this week. Let's win the sleep game too."});
  res({})},650)})}
 /* ===== /v27 ===== */
+/* ===== v28: Voice \u2014 Coach Noah talks you through your morning and night, and talks back in chat ===== */
+(function(){var s=document.createElement("style");s.id="vxcss";s.textContent=
+"#nm9app .vxc{display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center}"+
+"#nm9app .vxorb{width:118px;height:118px;border-radius:50%;margin:6px auto 2px;display:grid;place-items:center;font-size:40px;background:radial-gradient(circle at 35% 30%,rgba(58,180,255,.55),rgba(58,180,255,.12) 60%,rgba(58,180,255,.04));border:1px solid rgba(58,180,255,.45);transition:transform .2s}"+
+"#nm9app .vxorb.talk{animation:vxp 1.1s ease-in-out infinite}#nm9app .vxorb.hear{background:radial-gradient(circle at 35% 30%,rgba(225,29,72,.6),rgba(225,29,72,.15) 60%,rgba(225,29,72,.05));border-color:rgba(225,29,72,.6);animation:vxp .8s ease-in-out infinite}"+
+"@keyframes vxp{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}"+
+"#nm9app .vxline{font-size:20px;line-height:1.4;font-weight:700;margin:0}#nm9app .vxheard{min-height:22px;color:var(--muted,#9fb3cc);margin:0;font-size:15px}"+
+"#nm9app .vxstep{border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left}#nm9app .vxstep h2{margin:4px 0 0;font-size:24px}"+
+"#nm9app .vxbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}#nm9app .vxbar button{border-radius:999px;padding:9px 14px;font-weight:800;border:1px solid var(--line);background:var(--panel2,#101a26);color:inherit;font-size:14px}"+
+"#nm9app .vxbar button[aria-pressed=true]{background:var(--accent);color:var(--ink);border-color:var(--accent)}#nm9app .vxbar .muted{font-size:13px}"+
+"#nm9app .vxcta{border-color:rgba(58,180,255,.5)}#nm9app .vxcta .btn{font-size:18px;padding:14px}";
+document.head.appendChild(s)})();
+var VX={gen:0,kind:null,line:"",heard:"",listening:false,talking:false,mode:"none",step:null,tapRes:null,tapped:null,stopper:null,voice:null,lastSpoken:null,ph:"",noMic:false};
+C9.voice=lsGet("nm9-vx-chat")===1;
+function vxNatHear(){try{return !!(NATIVE&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.SpeechRecognition)}catch(e){return false}}
+function vxNatTalk(){try{return !!(NATIVE&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.TextToSpeech)}catch(e){return false}}
+function vxCanSpeak(){try{return vxNatTalk()||!!(window.speechSynthesis&&window.SpeechSynthesisUtterance)}catch(e){return false}}
+function vxCanHear(){return !VX.noMic&&(vxNatHear()||!!c9Rec())}
+function vxFirst(){var a=A();return String((a&&a.name)||"").split(" ")[0]}
+function vxClean(t){t=c9Strip(String(t||""));
+ return t.replace(/https?:\/\/\S+/g,"").replace(/\[[^\]]*\]\([^)]*\)/g,"").replace(/[*_#>`~|]/g,"").replace(/^\s*[-\u2022]\s+/gm,"").replace(/&/g," and ")
+  .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F2FF}\u{FE0F}]/gu,"").replace(/\bNM9\b/g,"N M 9").replace(/\s+\n/g,"\n").replace(/\n{2,}/g,". ").replace(/\n/g," ").replace(/\s{2,}/g," ").trim()}
+function vxVoice(){if(VX.voice)return VX.voice;try{var vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];if(!vs.length)return null;
+ var en=vs.filter(function(v){return /^en(-|_)US/i.test(v.lang)});var pref=["Samantha","Google US English","Microsoft Aria","Microsoft Jenny","Ava","Allison","Alex"];
+ for(var i=0;i<pref.length;i++){var f=en.find(function(v){return v.name.indexOf(pref[i])>=0});if(f){VX.voice=f;return f}}VX.voice=en[0]||vs.find(function(v){return /^en/i.test(v.lang)})||null;return VX.voice}catch(e){return null}}
+function vxUnlock(){try{if(!vxNatTalk()&&window.speechSynthesis){var u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
+function vxHush(){VX.gen++;try{if(VX.stopper)VX.stopper()}catch(e){}if(VX.tapRes){var tr=VX.tapRes;VX.tapRes=null;try{tr({gone:1})}catch(e){}}
+ try{if(vxNatTalk())Capacitor.Plugins.TextToSpeech.stop();else if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}VX.listening=false;VX.talking=false;VX.tapRes=null}
+function vxCut(){try{if(VX.stopper)VX.stopper()}catch(e){}try{if(vxNatTalk())Capacitor.Plugins.TextToSpeech.stop();else if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}}
+async function vxSay(text){var g=VX.gen;text=vxClean(text);if(!text||!vxCanSpeak())return;VX.line=VX.line||text;VX.talking=true;vxPaint();
+ try{if(vxNatTalk()){await Capacitor.Plugins.TextToSpeech.speak({text:text,lang:"en-US",rate:1.0,pitch:1.0,volume:1.0,category:"playback"})}
+ else await new Promise(function(res){var done=false,fin=function(){if(!done){done=true;clearTimeout(t);res()}};var t=setTimeout(fin,Math.min(90000,3000+text.length*85));
+  try{var u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=1.0;var v=vxVoice();if(v)u.voice=v;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){fin()}})}
+ catch(e){console.error(e)}
+ if(g===VX.gen){VX.talking=false;vxPaint()}}
+async function vxPerm(){if(!vxNatHear())return true;var P=Capacitor.Plugins.SpeechRecognition;
+ try{var s=await P.checkPermissions();if(s.speechRecognition!=="granted")s=await P.requestPermissions();return s.speechRecognition==="granted"}catch(e){console.error(e);return false}}
+async function vxHear(o){o=o||{};if(!vxCanHear())return "";var g=VX.gen;VX.heard="";VX.listening=true;vxPaint();
+ var t="";try{t=vxNatHear()?await vxHearNat(o.max||9000,o.quiet||1500):await vxHearWeb(c9Rec(),o.max||9000,o.quiet||1500)}catch(e){console.error(e);t=""}
+ if(g===VX.gen){VX.listening=false;vxPaint()}return g===VX.gen?t:""}
+function vxHearNat(max,quiet){var P=Capacitor.Plugins.SpeechRecognition;return new Promise(async function(res){var txt="",fin=false,hs=[],tq=null,tm=null,cap=null;
+ var end=async function(){if(fin)return;fin=true;clearTimeout(tq);clearTimeout(tm);clearTimeout(cap);VX.stopper=null;try{await P.stop()}catch(e){}hs.forEach(function(h){try{h.remove()}catch(e){}});res(txt.trim())};
+ VX.stopper=function(){end()};
+ try{hs.push(await P.addListener("partialResults",function(d){var m=d&&d.matches&&d.matches[0];if(m!=null&&String(m)!==txt){txt=String(m);VX.heard=txt;vxPaintHeard();clearTimeout(tq);tq=setTimeout(end,quiet);clearTimeout(tm);tm=setTimeout(end,8000)}}));
+  hs.push(await P.addListener("listeningState",function(d){if(d&&d.status==="stopped")setTimeout(end,700)}));
+  tm=setTimeout(end,max);cap=setTimeout(end,30000);
+  await P.start({language:"en-US",maxResults:1,partialResults:true,popup:false})}catch(e){console.error(e);if(/permission|denied/i.test(String(e&&e.message||e)))VX.noMic=true;end()}})}
+function vxHearWeb(R,max,quiet){return new Promise(function(res){if(!R){res("");return}var r,txt="",fin=false,tq=null,tm=null;
+ var end=function(){if(fin)return;fin=true;clearTimeout(tq);clearTimeout(tm);VX.stopper=null;try{r.stop()}catch(e){}res(txt.trim())};VX.stopper=end;
+ try{r=new R();r.lang="en-US";r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  r.onresult=function(ev){var t="";for(var i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;txt=t;VX.heard=t;vxPaintHeard();clearTimeout(tq);tq=setTimeout(end,quiet+300)};
+  r.onend=function(){setTimeout(end,80)};r.onerror=function(e){if(e&&(e.error==="not-allowed"||e.error==="service-not-allowed")){VX.noMic=true;toast("Microphone is off. Tap through instead.")}end()};
+  tm=setTimeout(end,max);r.start()}catch(e){end()}})}
+function vxWords(t){return " "+String(t||"").toLowerCase().replace(/[^a-z0-9' ]/g," ").replace(/\s+/g," ")+" "}
+function vxHas(t,ws){var s=vxWords(t);return ws.some(function(w){return s.indexOf(" "+w+" ")>=0})}
+function vxCmd(t){if(!t)return "";
+ if(vxHas(t,["stop","quit","cancel","exit","end it","i'm done for now","that's enough"]))return "stop";
+ if(vxHas(t,["repeat","again","say that again","what was that","come again","huh"]))return "repeat";
+ if(vxHas(t,["skip","pass","not today","skip it","next one"]))return "skip";
+ if(vxHas(t,["done","did it","finished","finish","complete","completed","check","checked","got it","all done","yes","yeah","yep","next","ok","okay","good","ready"]))return "done";return ""}
+function vxYes(t){return vxHas(t,["yes","yeah","yep","yup","ready","let's go","lets go","let's do it","sure","ok","okay","go","start","i'm ready","im ready","do it"])&&!vxHas(t,["no","not now","later","nope"])}
+function vxNo(t){return vxHas(t,["no","not now","later","nope","skip","not yet","stop"])}
+function vxPaintHeard(){var e=document.getElementById("vxheard");if(e)e.innerHTML=(VX.listening?'Listening&hellip; ':'')+(VX.heard?'&ldquo;'+esc(VX.heard)+'&rdquo;':'');var s=document.getElementById("vxst");if(s)s.textContent=VX.listening?(VX.heard?'"'+VX.heard+'"':"Listening\u2026"):VX.talking?"Coach Noah is talking\u2026":""}
+function vxPaint(){if(st.view==="vx")renderVX();else{var s=document.getElementById("vxst");if(s){vxPaintHeard()}var b=document.querySelector("#nm9app [data-vx='talk2']");if(b){b.classList.toggle("on",!!VX.listening);b.textContent=VX.listening?"\ud83c\udf99 Listening\u2026 tap to stop":"\ud83c\udf99 Talk"}}}
+function renderVX(){if(st.view!=="vx")return;var a=A();if(!a){go("ath");return}var k=VX.kind,h=new Date().getHours(),inp=document.getElementById("vx-in"),keepV=inp?inp.value:"";
+ var hi=k==="pm"?"Good evening":h<12?"Good morning":h<17?"Good afternoon":"Good evening";
+ var stepH=VX.step?'<div class="vxstep"><div class="eyebrow">'+(k==="am"?"Morning":"Night")+' routine &middot; step '+VX.step.i+' of '+VX.step.n+'</div><h2>'+esc(VX.step.t)+'</h2></div>':'';
+ var b=VX.mode==="step"?'<div class="row2"><button class="btn" data-vx="done">Done &#10003;</button><button class="btn ghost" data-vx="skip">Skip</button></div>':
+  VX.mode==="yn"?'<div class="row2"><button class="btn" data-vx="yes">Yes, let&rsquo;s go</button><button class="btn ghost" data-vx="no">Not now</button></div>':
+  VX.mode==="ask"?'<label class="f" style="text-align:left">'+esc(VX.ph||"Or type it")+'<input type="text" id="vx-in" maxlength="200" placeholder="Type here if you&rsquo;d rather" value="'+esc(keepV)+'"></label><button class="btn ghost" data-vx="send">Use this &rarr;</button>':
+  VX.mode==="amen"?'<button class="btn" data-vx="done">Amen &rarr;</button>':'';
+ root.innerHTML=header()+'<section class="hero" style="grid-template-columns:1fr;padding-bottom:4px"><div><div class="eyebrow">Coach Noah &middot; Voice &middot; '+(k==="am"?"Morning":"Night")+'</div><h1 style="font-size:30px">'+hi+', '+esc(vxFirst())+'.</h1><p class="muted" style="font-size:13.5px">Talk or tap. Say &ldquo;repeat&rdquo; to hear it again or &ldquo;stop&rdquo; to end.</p></div></section>'+
+ '<section class="card vxc"><div class="vxorb'+(VX.listening?' hear':VX.talking?' talk':'')+'" aria-hidden="true">'+(VX.listening?'&#127908;':'&#128266;')+'</div><p class="vxline">'+esc(VX.line||"")+'</p><p class="vxheard" id="vxheard">'+(VX.listening?'Listening&hellip; ':'')+(VX.heard?'&ldquo;'+esc(VX.heard)+'&rdquo;':'')+'</p>'+stepH+b+
+ (vxCanHear()&&!VX.listening&&VX.mode!=="none"?'<button class="btn ghost" data-vx="talk">&#127908; Tap to talk</button>':'')+
+ (VX.noMic&&VX.mode!=="none"?'<p class="muted" style="font-size:13px">Microphone is off, so tap the buttons instead. Turn it on in your phone&rsquo;s Settings to talk.</p>':'')+
+ '</section><button class="btn ghost" data-vx="stop">Stop voice</button>'+foot()}
+/* one exchange: say q (optional), then listen; a tap answers anytime */
+async function vxTurn(q,o){o=o||{};var g=VX.gen;VX.tapped=null;VX.mode=o.mode||"ask";VX.ph=o.ph||"";VX.heard="";if(q)VX.line=q;renderVX();
+ var tp=new Promise(function(r){VX.tapRes=r});
+ var sp=(async function(){if(q)await vxSay(q);var tries=o.tries||1;for(var i=0;i<tries;i++){if(g!==VX.gen||VX.tapped!=null)return null;if(!vxCanHear())return null;
+  var t=await vxHear({max:o.max||9000});if(g!==VX.gen||VX.tapped!=null)return null;if(t)return t;if(i<tries-1&&o.nudge)await vxSay(o.nudge)}return ""})();
+ var r=await Promise.race([sp.then(function(t){return t==null?tp:{said:t}}),tp]);if(VX.tapRes)VX.tapRes=null;return g===VX.gen?r:{gone:1}}
+function vxTap(k,v){if(!VX.tapRes)return;VX.tapped=k;var r=VX.tapRes;VX.tapRes=null;vxCut();r({tap:k,v:v})}
+var VX_PRAISE=["Nice.","Good.","Locked in.","That's the standard.","Let's go.","Keep moving.","Strong.","There it is."];
+function vxPraise(){return VX_PRAISE[Math.floor(Math.random()*VX_PRAISE.length)]}
+async function vxStart(k){var a=A();if(!a)return;vxHush();VX.kind=k;VX.step=null;VX.line="";VX.heard="";VX.mode="none";VX.lastSpoken=null;
+ st.view="vx";window.scrollTo(0,0);renderVX();var g=VX.gen;
+ if(vxNatHear()&&!(await vxPerm())){VX.noMic=true;toast("Microphone is off. You can tap through instead.")}
+ try{if(k==="am")await vxMorning(g);else await vxNight(g)}catch(e){console.error(e)}}
+function vxLive(g){return g===VX.gen&&st.view==="vx"}
+async function vxSaveGrateful(gv){var a=A(),d=dk(today),o=jr[a.id]||(jr[a.id]={self:true,rows:{}}),old=o.rows[d]||{};
+ var row={athlete_id:a.id,day:d,grateful:gv,worked:old.worked||"",didnt:old.didnt||"",notes:old.notes||"",updated_at:new Date().toISOString()};
+ if(LIVE){var r=await sb.from("journal").upsert(row);if(r.error)throw r.error}else{var L=lsGet("nm9-jl-"+a.id)||{};L[d]=row;lsSet("nm9-jl-"+a.id,L)}
+ o.rows[d]=row;try{localStorage.removeItem("nm9-sd-"+a.id+"-"+d)}catch(x){}
+ if(dwOn()&&!dwHas(new Date())){try{if(!LIVE)throw 0;var r1=await sb.from("word_log").insert({athlete_id:a.id,day:d});if(r1.error&&!/duplicate/i.test(r1.error.message))throw r1.error}catch(x){var l1=lsGet(dwKey())||[];if(l1.indexOf(d)<0)l1.push(d);lsSet(dwKey(),l1)}var L1=dwLog[a.id]||(dwLog[a.id]=[]);if(L1.indexOf(d)<0)L1.push(d)}
+ st.startDone=d}
+async function vxMorning(g){var a=A(),d=dk(today),h=new Date().getHours(),nm=vxFirst();
+ VX.line=(h<12?"Good morning, ":h<17?"Good afternoon, ":"Good evening, ")+nm+".";renderVX();
+ var o=jr[a.id],mine=!!(o&&o.self),did=st.startDone===d||!!(mine&&o.rows&&o.rows[d]&&o.rows[d].grateful);
+ if(mine&&!did){
+  await vxSay(VX.line+" Let's start your day the NM9 way. God first, gratitude second, then we set your standard.");if(!vxLive(g))return;
+  var w=null;if(dwOn()){try{dwEnsure();w=dwToday()}catch(e){w=null}}
+  if(w){VX.line="Today's Word: "+w.t;renderVX();await vxSay("Today's word. "+w.t+". "+w.v+" "+(w.r||"")+". "+(w.m||""));if(!vxLive(g))return;
+   var pr=await vxTurn("Let's pray. "+w.p+" Say amen when you're ready.",{mode:"amen",max:9000});if(!vxLive(g)||pr.gone)return;if(pr.said&&vxCmd(pr.said)==="stop")return vxEnd()}
+  else{var pr2=await vxTurn("Take a moment to pray and thank God for today. Say amen when you're ready.",{mode:"amen",max:12000});if(!vxLive(g)||pr2.gone)return;if(pr2.said&&vxCmd(pr2.said)==="stop")return vxEnd()}
+  var gv="",ask="What's one thing you're grateful for today?";for(var n=0;n<4&&!gv;n++){
+   var r=await vxTurn(ask,{mode:"ask",ph:"Today I'm grateful for\u2026",max:12000,tries:n?1:2,nudge:"Take your time. What's one thing you're grateful for?"});ask="";if(!vxLive(g)||r.gone)return;
+   if(r.tap==="send"){gv=String(r.v||"").trim();continue}if(r.tap==="talk")continue;
+   if(r.said){if(vxCmd(r.said)==="stop")return vxEnd();if(vxHas(r.said,["repeat","say that again"])){ask="What's one thing you're grateful for today?";continue}gv=r.said.trim();continue}
+   VX.line="Say it, or type it below.";VX.mode="ask";renderVX();var t=await vxWait(g);if(!t||t.gone)return;if(t.tap==="send")gv=String(t.v||"").trim();else if(t.said){if(vxCmd(t.said)==="stop")return vxEnd();gv=t.said.trim()}}
+  if(!gv)return vxEnd();gv=gv.charAt(0).toUpperCase()+gv.slice(1);
+  try{await vxSaveGrateful(gv)}catch(e){console.error(e);await vxSay("I couldn't save that. Check your signal and try again.");return vxEnd()}
+  VX.heard="";VX.line="Grateful for: "+gv;renderVX();await vxSay("Grateful for "+gv+". Love that. It's saved in your journal, just for you.");if(!vxLive(g))return}
+ else if(mine){await vxSay(VX.line+" You already did your prayer and gratitude today. Let's keep rolling.");if(!vxLive(g))return}
+ else{await vxSay(VX.line+" Let's get after it.");if(!vxLive(g))return}
+ var ok=await vxRoutine(g,"am");if(!ok||!vxLive(g))return;
+ /* hand off to Coach Noah for the day's focus */
+ if(c9On()&&c9AthAllowed(a)&&myRole()!=="parent"){
+  if(!c9Ok()){await vxSay("One more thing. Turn on Coach Noah and it will lock in your focus for today with you.");if(!vxLive(g))return;C9.voice=true;lsSet("nm9-vx-chat",1);C9.after="c9";C9.viewer="athlete";C9.kick="am";lsSet("nm9-c9-am-"+a.id+"-"+d,1);go("c9consent");return}
+  await vxSay("Now let's lock in your focus for today.");if(!vxLive(g))return;
+  C9.voice=true;lsSet("nm9-vx-chat",1);C9.viewer="athlete";C9.kick="am";lsSet("nm9-c9-am-"+a.id+"-"+d,1);go("c9");return}
+ var fr=await vxTurn("Last thing. What's your one focus for today?",{mode:"ask",ph:"My one focus today",max:12000,tries:2,nudge:"What's the one thing you have to win today?"});if(!vxLive(g)||fr.gone)return;
+ var fv=fr.tap==="send"?String(fr.v||"").trim():fr.said&&vxCmd(fr.said)!=="stop"?fr.said.trim():"";
+ if(fv){lsSet("nm9-c9-focus-"+a.id+"-"+d,fv);await vxSay("Locked in. "+fv+". Go get it.")}
+ vxEnd(true)}
+async function vxNight(g){var a=A(),d=dk(today);VX.line="Good evening, "+vxFirst()+".";renderVX();
+ await vxSay(VX.line+" Let's close out your day.");if(!vxLive(g))return;
+ var ok=await vxRoutine(g,"pm");if(!ok||!vxLive(g))return;
+ if(st.log&&st.log[d]){await vxSay("You already checked in today. Proud of you. Rest up, tomorrow's yours.");return vxEnd(true)}
+ if(c9On()&&c9AthAllowed(a)&&c9Ok()&&myRole()!=="parent"){await vxSay("Time for your check-in. Let's see where you ended.");if(!vxLive(g))return;C9.voice=true;lsSet("nm9-vx-chat",1);C9.viewer="athlete";go("c9ci");return}
+ await vxSay("Time for your check-in. It's on your Today screen.");vxEnd(true)}
+async function vxWait(g){VX.tapped=null;var tp=new Promise(function(r){VX.tapRes=r});var r=await tp;if(!vxLive(g))return null;if(r.tap==="talk"){VX.heard="";var t=await vxHear({max:12000});if(!vxLive(g))return null;return t?{said:t}:{none:1}}return r}
+/* walk the routine one step at a time */
+async function vxRoutine(g,k){var R=RT[k],items=rItems(k),left=items.filter(function(c){return !cDone(today,c.id)}),nm=k==="am"?"morning":"night";
+ if(!items.length){await vxSay("You don't have a "+nm+" routine set up yet. Build one on your Today screen, or ask Coach Noah to build it with you.");return vxLive(g)}
+ if(!left.length){await vxSay("Your "+nm+" routine is already done. Great work.");return vxLive(g)}
+ var q=(left.length<items.length?"You've got "+left.length+" "+nm+" routine steps left.":"Ready for your "+nm+" routine? "+items.length+" steps.")+" Say ready, or not now.";
+ var go1=null,say=q,miss=0;while(go1==null){var r=miss>=2?null:await vxTurn(say,{mode:"yn",max:9000});say="";
+  if(r===null){VX.line="Tap Yes when you're ready.";VX.mode="yn";renderVX();r=await vxWait(g);if(!r)return false}
+  if(!vxLive(g)||r.gone)return false;
+  if(r.tap==="yes"){go1=true;break}if(r.tap==="no"){go1=false;break}if(r.tap==="talk"){miss=0;continue}
+  var t=r.said||"";if(t&&vxCmd(t)==="stop"){vxEnd();return false}if(t&&vxNo(t)){go1=false;break}if(t&&(vxYes(t)||vxCmd(t)==="done")){go1=true;break}
+  miss++;if(t&&miss<2)say="Say ready to start, or not now."}
+ if(!go1){await vxSay("No problem. Your routine is on your Today screen when you're ready.");return vxLive(g)}
+ var done=0;
+ for(var i=0;i<left.length;i++){var c=left[i],pos=items.indexOf(c)+1;VX.step={i:pos,n:items.length,t:c.title};
+  var q2="Step "+pos+". "+c.title+". Say done when you're finished, or skip.",say=q2,res=null,miss=0;
+  while(res==null){var r2=miss>=2?null:await vxTurn(say,{mode:"step",max:12000,tries:2});say="";
+   if(r2===null){VX.line="Tap Done when you're finished.";VX.mode="step";renderVX();var w2=await vxWait(g);if(!w2||w2.gone)return false;
+    if(w2.tap&&w2.tap!=="talk"){res=w2.tap;break}var c2=w2.said?vxCmd(w2.said):"";if(c2==="repeat"){say=q2;miss=0;continue}if(c2){res=c2;break}continue}
+   if(!vxLive(g)||r2.gone)return false;
+   if(r2.tap){if(r2.tap==="talk"){miss=0;continue}res=r2.tap;break}
+   var cmd=vxCmd(r2.said);if(cmd==="repeat"){say=q2;continue}if(cmd){res=cmd;break}
+   miss++;if(r2.said&&miss<2)say="Say done when you're finished, or skip."}
+  if(res==="stop"){VX.step=null;vxEnd();return false}
+  if(res==="done"){var dd=dk(today);(st.cdone[dd]=st.cdone[dd]||{})[c.id]=true;done++;try{await DB.setChore(a0id(),c.id,dd,true)}catch(e){console.error(e);toast("Couldn't save. Check your signal.")}
+   if(i<left.length-1)await vxSay(vxPraise())}
+  else await vxSay("Skipped.");if(!vxLive(g))return false}
+ VX.step=null;VX.mode="none";
+ var full=rItems(k).every(function(c){return cDone(today,c.id)}),sk=full?rStreak(k):0;
+ VX.line=full?(R&&R.done||"Routine done."):"Routine saved.";renderVX();
+ await vxSay(full?(R&&R.done||"Routine done.")+(sk>1?" That's "+sk+" days in a row.":""):"Saved. You finished "+done+" step"+(done===1?"":"s")+".");
+ return vxLive(g)}
+function a0id(){var a=A();return a&&a.id}
+function vxEnd(ok){var was=st.view==="vx";vxHush();VX.step=null;VX.mode="none";if(was)go("ath");if(ok)toast("Locked in. Have a great day.");return false}
+/* ---- voice in the Coach Noah chats: read replies out loud, then listen and send ---- */
+async function vxReply(view){if(!C9.voice||st.view!==view||!vxCanSpeak())return;
+ var msgs=view==="c9"?(C9.msgs[c9Key()]||[]):view==="c9ci"?(C9.ci&&C9.ci.msgs||[]):(C9.onb&&C9.onb.msgs||[]),last=null;
+ for(var i=msgs.length-1;i>=0;i--){if(msgs[i].role==="assistant"){last=msgs[i];break}}if(!last||last===VX.lastSpoken)return;VX.lastSpoken=last;
+ vxHush();var g=VX.gen;await vxSay(last.content);if(g!==VX.gen||st.view!==view||!C9.voice)return;
+ var card=view==="c9ci"&&C9.ci&&C9.ci.rec?"Check your card. Fix anything, then tap Lock it in.":view==="c9onb"&&C9.onb&&C9.onb.setup?"Check your plan card, then finish on the card.":"";
+ if(card){await vxSay(card);return}
+ if(!vxCanHear())return;var t=await vxHear({max:10000});if(g!==VX.gen||st.view!==view||!C9.voice||!t)return;
+ if(vxHas(t,["voice off","stop talking","mute","be quiet"])){vxChat(false);return}
+ vxSendFrom(view,t)}
+function vxSendFrom(view,t){if(view==="c9")c9Send(t);else if(view==="c9ci")c9CiSend(t);else c9OnbSend(t)}
+function vxChat(on){C9.voice=!!on;lsSet("nm9-vx-chat",on?1:0);vxHush();if(on)vxUnlock();toast(on?"Coach Noah will talk out loud":"Voice off");vxBarPaint()}
+async function vxTalk2(){var v=st.view;if(VX.listening){vxCut();return}vxHush();var g=VX.gen;var t=await vxHear({max:12000});if(g!==VX.gen||st.view!==v||!t)return;vxSendFrom(v,t)}
+function vxBarHTML(){if(!vxCanSpeak()&&!vxCanHear())return "";return '<div class="vxbar">'+(vxCanSpeak()?'<button data-vx="chat" aria-pressed="'+(!!C9.voice)+'">&#128266; Voice '+(C9.voice?'on':'off')+'</button>':'')+(vxCanHear()?'<button data-vx="talk2">&#127908; Talk</button>':'')+'<span class="muted" id="vxst"></span></div>'}
+function vxBarPaint(){var b=document.querySelector("#nm9app .vxbar");if(b)b.outerHTML=vxBarHTML()}
+function vxBarIn(){var bar=vxBarHTML();if(!bar||document.querySelector("#nm9app .vxbar"))return;var hero=root.querySelector("section.hero");if(hero)hero.insertAdjacentHTML("afterend",bar)}
+var _v28RC=renderC9Chat;renderC9Chat=function(){_v28RC.apply(this,arguments);if(st.view==="c9")try{vxBarIn()}catch(e){}};
+var _v28RCi=renderC9Ci;renderC9Ci=function(){_v28RCi.apply(this,arguments);if(st.view==="c9ci")try{vxBarIn()}catch(e){}};
+var _v28RO=renderC9Onb;renderC9Onb=function(){_v28RO.apply(this,arguments);if(st.view==="c9onb")try{vxBarIn()}catch(e){}};
+var _v28CS=c9Send;c9Send=async function(){await _v28CS.apply(this,arguments);try{vxReply("c9")}catch(e){}};
+var _v28CCS=c9CiSend;c9CiSend=async function(){await _v28CCS.apply(this,arguments);try{vxReply("c9ci")}catch(e){}};
+var _v28COS=c9OnbSend;c9OnbSend=async function(){await _v28COS.apply(this,arguments);try{vxReply("c9onb")}catch(e){}};
+/* ---- ways in: Morning Start, the routine card on Today ---- */
+var _v28SH=nm9StartHTML;nm9StartHTML=function(){var h=_v28SH.apply(this,arguments);try{if(!vxCanSpeak())return h;
+ var cta='<section class="card vxcta"><button class="btn" data-vx="go" data-k="am">&#127908; Talk me through my morning</button><p class="muted" style="font-size:14px;margin:8px 0 0">Coach Noah reads today&rsquo;s Word, prays with you, takes your gratitude and walks you through your morning routine out loud. Hands-free.</p></section>';
+ var i=h.indexOf("</section>");return i<0?cta+h:h.slice(0,i+10)+cta+h.slice(i+10)}catch(e){return h}};
+var _v28RCH=routineCardHTML;routineCardHTML=function(k,isNow){var h=_v28RCH.apply(this,arguments);try{if(!vxCanSpeak()||h.indexOf('<section class="card">')!==0)return h;
+ var it=rItems(k);if(!it.length||it.every(function(c){return cDone(today,c.id)}))return h;
+ var btn='<button class="btn ghost" data-vx="go" data-k="'+k+'" style="margin-top:8px;font-size:15.5px">&#127908; Walk me through my '+(k==="am"?"morning":"night")+' routine</button>';
+ var i=h.lastIndexOf('<button class="link" data-act="rt"');return i<0?h:h.slice(0,i)+btn+h.slice(i)}catch(e){return h}};
+var _v28Go=go;go=function(v){try{if(v==="vx"){st.view="vx";window.scrollTo(0,0);renderVX();return Promise.resolve()}
+ if(v!==st.view&&(st.view==="vx"||st.view==="c9"||st.view==="c9ci"||st.view==="c9onb"))vxHush()}catch(e){}return _v28Go.apply(this,arguments)};
+(function(){var app=document.getElementById("nm9app");if(!app)return;
+ app.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("[data-vx]"):null;if(!b)return;var k=b.getAttribute("data-vx");
+  if(k==="go"){vxUnlock();vxStart(b.getAttribute("data-k")||"am");return}
+  if(k==="chat"){vxChat(!C9.voice);return}
+  if(k==="talk2"){vxUnlock();vxTalk2();return}
+  if(k==="stop"){vxEnd();return}
+  if(k==="send"){var inp=document.getElementById("vx-in"),v=inp?inp.value.trim():"";if(!v){if(inp)inp.focus();return}vxTap("send",v);return}
+  if(k==="talk"){vxUnlock();vxTap("talk");return}
+  vxTap(k)});
+ app.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target&&e.target.id==="vx-in"){e.preventDefault();var v=e.target.value.trim();if(v)vxTap("send",v)}})})();
+document.addEventListener("visibilitychange",function(){if(document.hidden&&(VX.listening||VX.talking)&&st.view!=="vx")vxHush()});
+/* ===== /v28 ===== */
 boot();
 })();
 </script>
