@@ -2618,6 +2618,121 @@ var _g30RM=renderMenu;renderMenu=function(){_g30RM.apply(this,arguments);try{var
 ".g30back{align-self:flex-start;background:none;border:0;color:var(--accent);font-size:14.5px;font-weight:600;padding:4px 0;cursor:pointer}";
 document.head.appendChild(c)})();
 /* ===== /v30 ===== */
+/* ===== v31: Coach Noah's real voice + spoken welcome when the app opens ===== */
+var V31={st:null,url:{},keys:[],pend:{},audio:null,unlocked:false,welcomed:false,nv:null,live:"",busy:false,hidAt:0,lastR:""};
+function v31On(){return lsGet("nm9-vx-welcome")!==0}
+function v31Who(){try{var r=myRole();return !!A()&&r!=="parent"&&r!=="coach"&&g30Guided()}catch(e){return false}}
+/* the natural (cloud) voice is used only where Coach Noah itself is on, since the words go to the voice service */
+function v31CloudOK(){try{return g30AI()}catch(e){return false}}
+async function v31Tok(){if(!LIVE)return "preview";try{var s=await sb.auth.getSession();return s&&s.data&&s.data.session&&s.data.session.access_token||null}catch(e){return null}}
+async function v31Cloud(){if(!v31CloudOK())return false;if(V31.st!==null)return V31.st;
+ if(!LIVE){V31.st=typeof window.__nm9ttsMock==="function";return V31.st}
+ try{var tok=await v31Tok();var r=await fetch(SUPABASE_URL+"/functions/v1/nm9-tts",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+(tok||SUPABASE_ANON_KEY)},body:JSON.stringify({mode:"status"})});
+  var j=await r.json();V31.st=!!(j&&j.enabled)}catch(e){V31.st=false}return V31.st}
+function v31Keep(t,u){V31.url[t]=u;V31.keys.push(t);while(V31.keys.length>80){var k=V31.keys.shift();try{URL.revokeObjectURL(V31.url[k])}catch(e){}delete V31.url[k]}}
+function v31Fetch(t){if(V31.url[t])return Promise.resolve(V31.url[t]);if(V31.pend[t])return V31.pend[t];
+ var p=(async function(){var b=null;
+  if(!LIVE){b=window.__nm9ttsMock?await window.__nm9ttsMock(t):null}
+  else{var tok=await v31Tok();if(!tok)return null;
+   var r=await fetch(SUPABASE_URL+"/functions/v1/nm9-tts",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+tok},body:JSON.stringify({text:t})});
+   if(!r.ok){if(r.status===503)V31.st=false;return null}b=await r.blob()}
+  if(!b||!b.size)return null;var u=URL.createObjectURL(b);v31Keep(t,u);return u})().catch(function(e){console.error(e);return null});
+ V31.pend[t]=p;p.then(function(){delete V31.pend[t]});return p}
+/* short sentences = quicker first word and more lines reused from the cache */
+function v31Chunks(t){var out=[],cur="";(String(t).match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)||[t]).forEach(function(s){if(cur&&(cur+s).length>300){out.push(cur.trim());cur=""}cur+=s});if(cur.trim())out.push(cur.trim());return out.filter(Boolean)}
+function v31El(){if(!V31.audio){var a=new Audio();a.preload="auto";try{a.setAttribute("playsinline","")}catch(e){}V31.audio=a;try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}}return V31.audio}
+function v31Silent(){var n=800,b=new ArrayBuffer(44+n),v=new DataView(b),w=function(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,"data");v.setUint32(40,n,true);for(var i=0;i<n;i++)v.setUint8(44+i,128);
+ return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+function v31Unlock(){if(V31.unlocked)return;try{var a=v31El();a.src=v31Silent();var p=a.play();V31.unlocked=true;if(p&&p.catch)p.catch(function(){V31.unlocked=false})}catch(e){}}
+function v31PlayUrl(u){return new Promise(function(res){var a=v31El(),done=false;
+ function fin(r){if(done)return;done=true;a.onended=a.onerror=null;if(VX.stopper===stop)VX.stopper=null;res(r)}
+ function stop(){try{a.pause()}catch(e){}fin("stopped")}
+ VX.stopper=stop;a.onended=function(){fin("ok")};a.onerror=function(){fin("err")};
+ try{a.src=u;var p=a.play();if(p&&p.catch)p.catch(function(e){fin(e&&e.name==="NotAllowedError"?"blocked":"err")})}catch(e){fin("err")}})}
+async function v31Speak(t,g){var cs=v31Chunks(t),next=v31Fetch(cs[0]);
+ for(var i=0;i<cs.length;i++){var u=await next;if(g!==VX.gen)return "stopped";if(!u)return i?"ok":"err";
+  next=i+1<cs.length?v31Fetch(cs[i+1]):null;var r=await v31PlayUrl(u);if(r!=="ok")return r==="err"&&i?"ok":r}
+ return "ok"}
+/* best voice on the device when the natural voice isn't available */
+async function v31NatVoice(){if(V31.nv!==null)return V31.nv;V31.nv=-1;try{var r=await Capacitor.Plugins.TextToSpeech.getSupportedVoices(),vs=(r&&r.voices)||[],best=-1,bs=-1;
+ vs.forEach(function(v,i){var n=(v.name||"")+" "+(v.voiceURI||"");if(!/^en[-_]US/i.test(v.lang||""))return;var s=1;if(/premium/i.test(n))s+=60;if(/enhanced/i.test(n))s+=40;if(/siri/i.test(n))s+=20;if(/Evan|Nathan|Tom|Aaron|Ava|Zoe|Samantha|Alex/i.test(n))s+=5;
+  if(/eloquence|novelty|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|Zarvox|Trinoids|Whisper|Organ|Jester|Superstar|Grandma|Grandpa|Rocko|Shelley|Flo|Eddy|Reed|Sandy|Fred|Junior|Ralph|Kathy/i.test(n))s-=100;if(s>bs){bs=s;best=i}});
+ V31.nv=bs>0?best:-1}catch(e){}return V31.nv}
+function v31WebVoice(){try{var vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];if(!vs.length)return null;var en=vs.filter(function(v){return /^en(-|_)US/i.test(v.lang)});
+ var pref=[/(Andrew|Guy|Brian|Christopher|Eric|Davis|Steffan|Roger).*Natural/i,/Natural/i,/Google US English/i,/(Premium|Enhanced)/i,/Evan|Nathan|Aaron|Samantha|Alex|Ava|Zoe/i];
+ for(var i=0;i<pref.length;i++){var f=en.find(function(v){return pref[i].test(v.name)});if(f)return f}return en[0]||null}catch(e){return null}}
+vxVoice=function(){return v31WebVoice()};
+async function v31Device(t){if(vxNatTalk()){var vi=await v31NatVoice();var o={text:t,lang:"en-US",rate:1.0,pitch:1.0,volume:1.0,category:"playback"};if(vi>=0)o.voice=vi;await Capacitor.Plugins.TextToSpeech.speak(o);return}
+ if(!window.speechSynthesis)return;
+ await new Promise(function(res){var done=false,fin=function(){if(!done){done=true;clearTimeout(tm);res()}};var tm=setTimeout(fin,Math.min(90000,3000+t.length*85));
+  try{var u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=1.0;var v=v31WebVoice();if(v)u.voice=v;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){fin()}})}
+vxSay=async function(text){var g=VX.gen;text=vxClean(text);V31.lastR="";if(!text)return;VX.line=VX.line||text;VX.talking=true;vxPaint();
+ try{var r="";if(await v31Cloud())r=await v31Speak(text,g);
+  if(r==="blocked")V31.lastR="blocked";else if(r!=="ok"&&r!=="stopped"&&g===VX.gen&&vxCanSpeak())await v31Device(text)}catch(e){console.error(e)}
+ if(g===VX.gen){VX.talking=false;vxPaint()}};
+var _v31Un=vxUnlock;vxUnlock=function(){v31Unlock();return _v31Un.apply(this,arguments)};
+/* ---- the welcome: Coach Noah greets them and asks where to start ---- */
+function v31Plain(h){var d=document.createElement("div");d.innerHTML=String(h||"");return (d.textContent||"").replace(/\s+/g," ").trim()}
+function v31CanAuto(){if(window.__nm9auto)return true;if(NATIVE)return true;try{return !!(navigator.userActivation&&navigator.userActivation.hasBeenActive)}catch(e){return false}}
+function v31Text(){var nm=vxFirst(),hi=g30Hi()+", "+nm+".",nx=g30Next(),s=streak(),h=new Date().getHours(),need=false;try{need=nm9NeedStart()&&g30Gate()}catch(e){}
+ if(need)return {k:"ms",say:hi+" Let's start with God first. Want me to read today's Word and pray with you? Say yes, or read it yourself."};
+ var l=(s>1?s+" days strong. ":"")+(nx?v31Plain(nx.ask)+" ":(h<14?"Your morning is handled. ":"Everything is done today. That's the standard. "));
+ return {k:"hub",say:hi+" "+l+"Where do you want to start? Say next step, morning routine, check-in, targets, or just talk to me."}}
+var V31_GO=[["ms",["word","prayer","pray","gratitude","grateful","devotion","devotional"]],["pm",["night routine","night","evening routine","bedtime","tonight"]],["am",["morning routine","morning","routine"]],["ci",["check in","checkin","daily check"]],
+ ["goals",["target","targets","goal","goals","ninety","90 day"]],["jr",["journal","daily download"]],["home",["chores","chore","home","house"]],["train",["extra work","workout","work out","training","lift","practice"]],
+ ["fuel",["fuel","water","sleep","food","eat"]],["mind",["mindset","breathe","breathing","meditate","meditation"]],["coach",["talk","chat","coach","talk to you","just talk","talk to me"]]];
+var V31_SAY={ms:"Let's start with God first.",am:"Morning routine. Let's go.",pm:"Night routine. Let's set up tomorrow.",ci:"Let's check in.",goals:"Here are your targets.",jr:"Here's your journal.",home:"Let's knock out your chores.",train:"Let's get the extra work in.",fuel:"Fuel and sleep.",mind:"Mindset. Let's get your head right."};
+async function v31Route(t,k,g){
+ if(k==="ms"){if(vxYes(t)&&!vxHas(t,["myself","my self","i'll read"])){vxStart("am");return}if(vxNo(t)||vxHas(t,["myself","my self"])){await vxSay("All good. Read it, pray it, then tell me what you're grateful for.");return}}
+ if(vxHas(t,["stop","not now","later","nothing","never mind","nevermind","no thanks","quiet"])){await vxSay("All good. I'm right here when you need me.");return}
+ var nx=g30Next();
+ if(nx&&vxHas(t,["next","next step","yes","yeah","yep","let's go","lets go","sure","ok","okay","ready","start"])){await vxSay("Let's go.");if(g===VX.gen)v31Go(nx.id);return}
+ for(var i=0;i<V31_GO.length;i++){if(vxHas(t,V31_GO[i][1])){var id=V31_GO[i][0];if(id==="coach"){v31Talk();return}if(V31_SAY[id])await vxSay(V31_SAY[id]);if(g===VX.gen)v31Go(id);return}}
+ if(g30AI()){v31Talk(t);return}
+ await vxSay("Got it. Tap where you want to go.")}
+function v31Go(id){if(id==="ms"){if(nm9NeedStart()){vxStart("am");return}id="hub"}g30Do(id)}
+async function v31Talk(first){C9.viewer="athlete";C9.voice=true;vxBarPaint&&vxBarPaint();
+ if(first){C9.kick="custom";C9.kickText=first;go("c9");return}
+ go("c9");var g=VX.gen;await vxSay("I'm listening. What's on your mind?");if(g!==VX.gen||st.view!=="c9")return;var t=await vxHear({max:12000});if(t&&g===VX.gen&&st.view==="c9")c9Send(t)}
+async function v31Welcome(force){if(V31.busy)return;if(!force&&(V31.welcomed||!v31On()||!v31Who()))return;if(st.view!=="ath")return;
+ V31.welcomed=true;lsSet("nm9-vx-wel-ts",Date.now());V31.busy=true;
+ try{vxHush();var g=VX.gen,w=v31Text();VX.line="";v31Live("talk");await vxSay(w.say);
+  if(V31.lastR==="blocked"){v31Live("tap");return}
+  if(g!==VX.gen||st.view!=="ath"){return}
+  if(!vxCanHear()){v31Live("");return}
+  v31Live("listen");var t=await vxHear({max:8000,quiet:1400});v31Live("");
+  if(g!==VX.gen||st.view!=="ath"||!t)return;await v31Route(t,w.k,g)}
+ catch(e){console.error(e)}finally{V31.busy=false;if(V31.live!=="tap")v31Live("")}}
+function v31Maybe(){try{if(V31.welcomed||!v31On()||!v31Who()||st.view!=="ath")return;var last=+lsGet("nm9-vx-wel-ts")||0;if(Date.now()-last<20*60000&&!window.__nm9auto)return;
+ if(!vxCanSpeak()&&!V31.st)return;if(v31CanAuto())v31Welcome();else{V31.welcomed=true;v31Live("tap")}}catch(e){console.error(e)}}
+function v31LiveHTML(){var s=V31.live;if(!s)return "";
+ if(s==="tap")return '<button class="v31hear" data-v31="hear">&#128266; Hear Coach Noah</button>';
+ if(s==="talk")return '<div class="v31st"><span class="v31dot"></span>Coach Noah is talking&hellip;<button class="link" data-v31="stop">Stop</button></div>';
+ if(s==="listen")return '<div class="v31st on"><span class="v31dot"></span>Listening&hellip; say &ldquo;next step,&rdquo; &ldquo;check-in&rdquo; or &ldquo;targets&rdquo;<button class="link" data-v31="stop">Stop</button></div>';return ""}
+function v31Live(s){V31.live=s||"";v31Paint()}
+function v31Paint(){var el=document.getElementById("v31live");if(el)el.innerHTML=v31LiveHTML()}
+var _v31RA=renderAth;renderAth=function(){_v31RA.apply(this,arguments);try{if(st.view!=="ath")return;
+ if(!document.getElementById("v31live")){var bub=root.querySelector(".g30bub"),bar=root.querySelector(".g30lbl");
+  if(bub)bub.insertAdjacentHTML("beforeend",'<div id="v31live"></div>');else if(bar&&root.querySelector("#s-grateful"))bar.insertAdjacentHTML("afterend",'<div id="v31live"></div>')}
+ v31Paint();if(!V31.welcomed&&(root.querySelector(".g30grid")||root.querySelector("#s-grateful")))setTimeout(v31Maybe,700)}catch(e){console.error(e)}};
+document.addEventListener("visibilitychange",function(){try{if(document.hidden){V31.hidAt=Date.now();return}
+ if(V31.hidAt&&Date.now()-V31.hidAt>20*60000){V31.welcomed=false;if(st.view==="ath")setTimeout(v31Maybe,900)}}catch(e){}});
+/* one tap anywhere lets the browser play Coach Noah's voice from then on */
+document.addEventListener("pointerdown",function(){v31Unlock()},{once:true,capture:true});
+(function(){var app=document.getElementById("nm9app");if(!app)return;app.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("[data-v31]"):null;if(!b)return;var k=b.getAttribute("data-v31");
+ if(k==="hear"){vxUnlock();V31.welcomed=false;v31Welcome(true);return}
+ if(k==="stop"){vxHush();V31.busy=false;v31Live("");return}
+ if(k==="wel"){lsSet("nm9-vx-welcome",b.getAttribute("data-v")==="off"?0:1);renderMenu();toast(v31On()?"Coach Noah will greet you when you open the app.":"No spoken welcome. Tap \u201cHear Coach Noah\u201d anytime.");return}})})();
+/* Settings: spoken welcome on/off (in the Home screen card) */
+var _v31RM=renderMenu;renderMenu=function(){_v31RM.apply(this,arguments);try{var c=document.getElementById("g30pref");if(!c)return;var on=v31On();
+ c.insertAdjacentHTML("beforeend",'<p class="muted" style="font-size:14.5px;margin:6px 0 0">Coach Noah talks when you open the app and asks where you want to start.</p><div class="seg" style="align-self:flex-start"><button data-v31="wel" data-v="on" aria-pressed="'+on+'">Talk to me</button><button data-v31="wel" data-v="off" aria-pressed="'+(!on)+'">Stay quiet</button></div>')}catch(e){}};
+(function(){if(document.getElementById("v31css"))return;var c=document.createElement("style");c.id="v31css";c.textContent=
+".v31hear{align-self:flex-start;margin-top:4px;background:rgba(58,180,255,.12);border:1px solid rgba(58,180,255,.6);color:var(--accent);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14.5px;cursor:pointer}"+
+".v31st{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);margin-top:2px}.v31st .link{margin-left:auto;font-size:13.5px}"+
+".v31dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none;animation:v31p 1s ease-in-out infinite}.v31st.on .v31dot{background:var(--good)}"+
+"@keyframes v31p{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}";document.head.appendChild(c)})();
+/* ===== /v31 ===== */
 boot();
 })();
 </script>
