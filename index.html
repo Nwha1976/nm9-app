@@ -2733,6 +2733,47 @@ var _v31RM=renderMenu;renderMenu=function(){_v31RM.apply(this,arguments);try{var
 ".v31dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none;animation:v31p 1s ease-in-out infinite}.v31st.on .v31dot{background:var(--good)}"+
 "@keyframes v31p{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}";document.head.appendChild(c)})();
 /* ===== /v31 ===== */
+/* ===== v32: pick Coach Noah's voice (Settings, with a play button for each) ===== */
+var V32_VOICES=[
+ {id:"puck",n:"Upbeat",d:"Young, upbeat and positive."},
+ {id:"charon",n:"Steady",d:"Clear, steady and confident."},
+ {id:"fenrir",n:"Fired up",d:"High energy. Gets you going."},
+ {id:"algenib",n:"Deep",d:"Deeper, gravelly, veteran-coach feel."},
+ {id:"gemini-coach",n:"Coach (newest)",d:"Most natural. Sounds like a real coach talking to you."},
+ {id:"gemini-calm",n:"Mentor (newest)",d:"Most natural. Calm, warm and steady."}];
+var V32_LINE="What's up, I'm Coach Noah. Let's start with God first, then knock out your morning routine. Where do you want to start?";
+var V32={def:null,playing:""};
+function v32Voice(){var v=lsGet("nm9-vx-voice");return V32_VOICES.some(function(x){return x.id===v})?v:""}
+async function v32Def(){if(V32.def)return V32.def;V32.def="puck";if(!LIVE)return V32.def;
+ try{var tok=await v31Tok();var r=await fetch(SUPABASE_URL+"/functions/v1/nm9-tts",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+(tok||SUPABASE_ANON_KEY)},body:JSON.stringify({mode:"status"})});var j=await r.json();if(j&&j.def)V32.def=j.def}catch(e){}return V32.def}
+/* every spoken line now carries the chosen voice (and is cached per voice) */
+v31Fetch=function(t,vo,strict){var voice=vo||v32Voice(),k=voice+"|"+t;if(V31.url[k])return Promise.resolve(V31.url[k]);if(V31.pend[k])return V31.pend[k];
+ var p=(async function(){var b=null;
+  if(!LIVE){b=window.__nm9ttsMock?await window.__nm9ttsMock(t,voice):null}
+  else{var tok=await v31Tok();if(!tok)return null;var body={text:t};if(voice)body.voice=voice;if(strict)body.strict=1;
+   var r=await fetch(SUPABASE_URL+"/functions/v1/nm9-tts",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+tok},body:JSON.stringify(body)});
+   if(!r.ok){if(r.status===503)V31.st=false;return null}b=await r.blob()}
+  if(!b||!b.size)return null;var u=URL.createObjectURL(b);v31Keep(k,u);return u})().catch(function(e){console.error(e);return null});
+ V31.pend[k]=p;p.then(function(){delete V31.pend[k]});return p};
+async function v32Play(id){vxHush();var g=VX.gen;V32.playing=id;v32Paint();
+ var u=await v31Fetch(V32_LINE,id,true);if(g!==VX.gen)return;
+ if(!u){V32.playing="";v32Paint();toast("That voice isn't available right now. Try another one.");return}
+ await v31PlayUrl(u);if(g===VX.gen){V32.playing="";v32Paint()}}
+function v32HTML(){var cur=v32Voice()||V32.def||"puck";
+ return '<section class="card" id="v32card"><h2>Coach Noah&rsquo;s voice</h2><p class="muted" style="font-size:14.5px;margin:0">Tap &#9654; to hear each one, then pick the one you like.</p>'+
+ V32_VOICES.map(function(v){var on=v.id===cur,pl=V32.playing===v.id;return '<div class="v32row'+(on?' on':'')+'"><button class="v32play" data-v32="play" data-id="'+v.id+'" aria-label="Play '+v.n+'">'+(pl?'&#9632;':'&#9654;')+'</button><div class="v32t"><b>'+v.n+'</b><small>'+v.d+'</small></div><button class="chip" data-v32="use" data-id="'+v.id+'" aria-pressed="'+on+'">'+(on?'Using':'Use')+'</button></div>'}).join('')+'</section>'}
+function v32Paint(){var c=document.getElementById("v32card");if(c)c.outerHTML=v32HTML()}
+var _v32RM=renderMenu;renderMenu=function(){_v32RM.apply(this,arguments);try{if(!g30AI())return;(async function(){var ok=await v31Cloud();if(!ok||st.view!=="menu"||document.getElementById("v32card"))return;await v32Def();
+ var at=document.getElementById("g30pref")||root.querySelector("section.hero");if(at)at.insertAdjacentHTML("afterend",v32HTML())})()}catch(e){console.error(e)}};
+(function(){var app=document.getElementById("nm9app");if(!app)return;app.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("[data-v32]"):null;if(!b)return;var k=b.getAttribute("data-v32"),id=b.getAttribute("data-id");
+ if(k==="play"){vxUnlock();if(V32.playing===id){vxHush();V32.playing="";v32Paint();return}v32Play(id);return}
+ if(k==="use"){lsSet("nm9-vx-voice",id);v32Paint();var v=V32_VOICES.find(function(x){return x.id===id});toast("Coach Noah will use the "+(v?v.n:"new")+" voice.");return}})})();
+(function(){if(document.getElementById("v32css"))return;var c=document.createElement("style");c.id="v32css";c.textContent=
+".v32row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}.v32row:last-child{border-bottom:0}"+
+".v32row.on .v32t b{color:var(--accent)}"+
+".v32play{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(58,180,255,.6);background:rgba(58,180,255,.12);color:var(--accent);font-size:15px;cursor:pointer}"+
+".v32t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.v32t b{font-size:15.5px}.v32t small{font-size:12.5px;color:var(--muted)}";document.head.appendChild(c)})();
+/* ===== /v32 ===== */
 boot();
 })();
 </script>
