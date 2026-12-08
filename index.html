@@ -2774,6 +2774,19 @@ var _v32RM=renderMenu;renderMenu=function(){_v32RM.apply(this,arguments);try{if(
 ".v32play{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(58,180,255,.6);background:rgba(58,180,255,.12);color:var(--accent);font-size:15px;cursor:pointer}"+
 ".v32t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.v32t b{font-size:15.5px}.v32t small{font-size:12.5px;color:var(--muted)}";document.head.appendChild(c)})();
 /* ===== /v32 ===== */
+/* ===== v33: Coach + Mentor voices only (Coach is the default), first words sooner ===== */
+/* Coach Thomas picked the two newest voices; the four older ones stay on the server as the fast backup. */
+V32_VOICES=[
+ {id:"gemini-coach",n:"Coach",d:"Upbeat and natural. Sounds like a real coach talking to you."},
+ {id:"gemini-calm",n:"Mentor",d:"Calm, warm and steady."}];
+var _v33Def=v32Def;v32Def=async function(){var d=await _v33Def();if(!V32_VOICES.some(function(x){return x.id===d})){d="gemini-coach";V32.def=d}return d};
+/* speak the first sentence on its own so Coach Noah starts talking sooner (the rest is fetched while he talks) */
+var _v33Ch=v31Chunks;v31Chunks=function(t){var cs=_v33Ch(t);if(cs.length&&cs[0].length>80){var m=cs[0].match(/^[\s\S]{12,}?[.!?]+["')\]]*\s+/);
+ if(m){var a=m[0].trim(),b=cs[0].slice(m[0].length).trim();if(a&&b)cs.splice(0,1,a,b)}}return cs};
+/* never wait forever on the voice service: after 15 s (30 s for a Settings preview) fall back to the phone's voice */
+var _v33F=v31Fetch;v31Fetch=function(t,vo,strict){var p=_v33F(t,vo,strict);
+ return Promise.race([p,new Promise(function(r){setTimeout(function(){r(null)},strict?30000:15000)})])};
+/* ===== /v33 ===== */
 boot();
 })();
 </script>
