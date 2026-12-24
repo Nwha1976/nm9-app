@@ -2787,6 +2787,129 @@ var _v33Ch=v31Chunks;v31Chunks=function(t){var cs=_v33Ch(t);if(cs.length&&cs[0].
 var _v33F=v31Fetch;v31Fetch=function(t,vo,strict){var p=_v33F(t,vo,strict);
  return Promise.race([p,new Promise(function(r){setTimeout(function(){r(null)},strict?30000:15000)})])};
 /* ===== /v33 ===== */
+/* ===== v34: free first week (no card, no subscription) + 1-minute quick start; Coach Noah fills in the rest during week 1 ===== */
+var V34={acc:null,q:null,self:false,chat:0};
+(function(){try{var s=document.createElement("style");s.textContent=
+".v34s{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;font-size:13.5px;background:var(--panel)}"+
+".v34s .link{font-size:13.5px;white-space:nowrap}"+
+"section.v34s.v34u{flex-direction:column;align-items:stretch;gap:8px;padding:16px;border-color:var(--accent)}"+
+".v34ideas{display:flex;flex-wrap:wrap;gap:8px;margin-top:-4px}";document.head.appendChild(s)}catch(e){}})();
+/* ---------- access: paid / free week ---------- */
+function v34End(a){a=a||V34.acc;if(!a||a.paid)return null;var e=a.trial_active?a.trial_ends:(a.family_trial_active?a.family_trial_ends:null);return e?new Date(e):null}
+function v34Left(){var e=v34End();if(!e)return null;var ms=e-Date.now();if(ms<=0)return null;return {d:Math.max(1,Math.ceil(ms/864e5)),end:e,own:!!(V34.acc&&V34.acc.trial_active)}}
+function v34Over(){var a=V34.acc;return !!(a&&!a.paid&&(a.trial_started||a.family_trial_ends)&&!v34Left())}
+async function v34Load(start){if(!LIVE)return V34.acc;try{
+ try{var u=await DB.session();if(u&&u.email)st.myEmail=String(u.email).toLowerCase()}catch(x){}
+ var r=await sb.rpc("nm9_access");if(r.error)throw r.error;var a=r.data;
+ if(start&&a&&!a.paid&&!a.trial_started&&!a.family_trial_active){var r2=await sb.rpc("nm9_trial_start");if(!r2.error&&r2.data)a=r2.data}
+ V34.acc=a;return a}catch(e){console.error(e);return V34.acc}}
+function v34When(d){try{return d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})}catch(e){return ""}}
+var _v34Boot=boot;boot=async function(){try{if(LIVE){var u=await DB.session();if(u){await v34Load(true);setTimeout(v34Notif,4000)}}}catch(e){}return _v34Boot.apply(this,arguments)};
+/* phone reminders near the end of the free week (only if alerts are already allowed) */
+async function v34Notif(){try{var L=v34Left(),LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;if(!L||!L.own||!LN||!NATIVE)return;
+ var k="nm9-v34-nt-"+L.end.toISOString().slice(0,10);if(lsGet(k))return;var p=await LN.checkPermissions();if(!p||p.display!=="granted")return;
+ var now=new Date(),n=[],d1=new Date(L.end.getTime()-2*864e5);d1.setHours(17,0,0,0);var d2=new Date(L.end.getTime()-6*36e5);
+ if(d1>now)n.push({id:7341,title:"Your free week ends in 2 days",body:"Open NM9 to keep your streak and your standard going.",schedule:{at:d1}});
+ if(d2>now)n.push({id:7342,title:"Your free week ends today",body:"Open NM9 to keep your streak, goals and Coach Noah.",schedule:{at:d2}});
+ if(n.length)await LN.schedule({notifications:n});lsSet(k,1)}catch(e){}}
+/* ---------- free-week strip under the header ---------- */
+function v34StripHTML(L){var home=st.view==="ath"||st.view==="par";
+ if(L.d<=2&&home)return '<section class="card v34s v34u"><div class="eyebrow">Free week &middot; '+(L.d===1?'last day':L.d+' days left')+'</div><h3 style="margin:0">Keep your streak going.</h3><p class="muted" style="font-size:14px;margin:0">Your free week ends '+esc(v34When(L.end))+'. Pick a plan now and you won&rsquo;t miss a day.</p><button class="btn" data-v34="plans">See plans</button></section>';
+ return '<div class="v34s"><span><b>Free week</b> &middot; '+(L.d===1?'last day':L.d+' days left')+'</span><button class="link" data-v34="plans">See plans</button></div>'}
+var _v34H=header;header=function(){var h=_v34H.apply(this,arguments);try{var L=v34Left();if(L)h+=v34StripHTML(L)}catch(e){}return h};
+/* ---------- plans screen (during the free week) and paywall wording (after it) ---------- */
+function v34Plans(){st.view="v34plans";window.scrollTo(0,0);
+ if(NATIVE&&nm9IAP()){nm9IAPScreen();return}
+ var L=v34Left();
+ root.innerHTML='<div class="center"><div class="eyebrow">'+(L?'Free week &middot; '+(L.d===1?'last day':L.d+' days left'):'Plans')+'</div><h1 class="big">Keep the standard going.</h1><p class="muted">Daily check-ins, the Daily Word, Coach Noah, goals, streaks and the parent / coach view.</p>'+
+ '<div class="card"><div class="eyebrow">App only</div><h2>$9.99 / month</h2><p class="muted">or $99.99 a year (2 months free). Cancel anytime.</p><a class="btn" style="text-align:center;text-decoration:none" href="'+PAY_MONTHLY+'">Monthly: $9.99/mo</a><a class="btn ghost" style="text-align:center;text-decoration:none;margin-top:10px" href="'+PAY_ANNUAL+'">Annual: $99.99/yr (2 months free)</a></div>'+
+ '<div class="card"><div class="eyebrow">Best value</div><h2>NM9 Student-Athlete Club</h2><p class="muted">From $19.97 / month. The app is included free, plus the Sunday Huddles, community and training library.</p><a class="btn ghost" style="text-align:center;text-decoration:none" href="'+JOIN_URL+'">See club plans</a></div>'+
+ '<p class="muted" style="font-size:13px">Check out with the email you sign in with'+(st.myEmail?' (<b>'+esc(st.myEmail)+'</b>)':'')+' so your plan connects to your account.</p>'+
+ '<button class="btn ghost" data-v34="back">Back to the app</button></div>'+foot()}
+function v34PatchPay(){var box=root.querySelector(".center");if(!box)return;var eb=box.querySelector(".eyebrow"),h=box.querySelector("h1"),L=v34Left();
+ if(st.view==="v34plans"&&L){if(eb)eb.textContent="Free week \u00b7 "+(L.d===1?"last day":L.d+" days left");if(h)h.textContent="Keep the standard going.";
+  box.querySelectorAll('[data-act="signout"]').forEach(function(b){b.remove()});
+  if(!box.querySelector('[data-v34="back"]'))box.insertAdjacentHTML("beforeend",'<button class="btn ghost" data-v34="back" style="margin-top:10px">Back to the app</button>');return}
+ if(v34Over()){if(eb)eb.textContent="Your free week is up";if(h)h.textContent="Keep your streak going.";
+  var p=box.querySelector("p.muted");if(p&&/couldn.t find|Daily check-ins/i.test(p.textContent))p.textContent="Thanks for putting in the work this week. Pick a plan to keep your check-ins, streak, goals and Coach Noah."}}
+var _v34IS=nm9IAPScreen;nm9IAPScreen=async function(){await _v34IS.apply(this,arguments);try{v34PatchPay()}catch(e){}};
+var _v34SJ=screenJoin;screenJoin=function(){_v34SJ.apply(this,arguments);try{v34PatchPay()}catch(e){}};
+/* buying during the free week: wait for the paid flag (the free week already lets them in) */
+var _v34Done=nm9IAPDone;nm9IAPDone=async function(){if(!v34Left())return _v34Done.apply(this,arguments);toast("Activating your plan\u2026");
+ for(var i=0;i<8;i++){try{await sb.functions.invoke("nm9-rc-sync",{body:{email:st.myEmail}})}catch(e){}var a=await v34Load(false);
+  if(a&&a.paid){toast("You're in. Welcome to the Standard.");st.view="ath";boot();return}await new Promise(function(r){setTimeout(r,2000)})}
+ toast("Purchase received. If your plan doesn't show in a minute, tap Restore purchases.");st.view="ath";boot()};
+var _v34Go=go;go=function(v){if(v==="v34plans"){v34Plans();return Promise.resolve()}if(v==="v34q"){v34Quick();return Promise.resolve()}return _v34Go.apply(this,arguments)};
+/* ---------- 1-minute quick start (new accounts) ---------- */
+var V34_IDEAS={football:["Start on varsity","Get my first offer","Add 20 lbs to my bench"],basketball:["Make varsity","Shoot 40% from three","Average 10 points"],baseball:["Make varsity","Hit .350","Add 5 mph to my throw"],softball:["Make varsity","Hit .350","Add 5 mph to my throw"],soccer:["Make varsity","Score 10 goals","Get faster"],volleyball:["Make varsity","Serve 90% in","Add 3 inches to my vertical"],track:["PR in my main event","Make state","Get faster"],wrestling:["Make varsity","Place at state","Win 25 matches"],lacrosse:["Make varsity","Score 20 goals","Get faster"],hockey:["Make varsity","Score 15 goals","Get faster"],golf:["Break 80","Make varsity","Cut 3 strokes"],tennis:["Make varsity","Win 20 matches","Get my first serve in 70%"],swim:["Drop 2 seconds","Make state","Make varsity"],cheer:["Make varsity","Land a new skill","Get stronger"],cross:["PR in the 5K","Make state","Run 5 days a week"]};
+function v34Ideas(s){s=String(s||"").toLowerCase();var k=Object.keys(V34_IDEAS).find(function(x){return s.indexOf(x)>=0});return (k?V34_IDEAS[k]:["Make varsity","Get stronger and faster","Earn a starting spot"]).concat(["3.5+ GPA"])}
+function v34IdeasHTML(s){return v34Ideas(s).map(function(x){return '<button class="chip" data-v34="gidea" data-t="'+esc(x)+'">'+esc(x)+'</button>'}).join('')}
+function v34Area(t){t=String(t||"");if(/gpa|grade|school|college|class|honor|study|test|sat|act\b/i.test(t))return "future";if(/pray|faith|bible|church|god|scripture/i.test(t))return "spiritual";if(/calm|confiden|mental|focus|pressure/i.test(t))return "mental";return "physical"}
+function v34Keep(){var g=function(id){var el=document.getElementById(id);return el?el.value:""};var c=document.getElementById("v34-16");V34.q={n:g("s-name"),s:g("s-sport"),g:g("s-grad"),gl:g("v34-goal"),p:g("s-parent"),o16:!!(c&&c.checked)}}
+function v34Quick(){st.view="v34q";var me=!!V34.self,q=V34.q||{};st.setupSelf=me;
+ root.innerHTML='<header class="top"><div class="brand"><div class="mark">NM<span>9</span></div><div><b>DAILY STANDARD</b><small>Faith over fame</small></div></div></header>'+
+ '<section class="hero" style="grid-template-columns:1fr"><div><div class="eyebrow">Welcome to NM9 &middot; Free for 7 days</div><h1>Let&rsquo;s get you started.</h1><p>One minute. No card. Coach Noah helps you build the rest this week.</p></div></section>'+
+ '<div class="card"><div class="muted" style="font-size:13px">Who is setting this up?</div><div class="seg" role="group" style="align-self:flex-start"><button data-v34="who" data-v="0" aria-pressed="'+!me+'">Parent or guardian</button><button data-v34="who" data-v="1" aria-pressed="'+me+'">Athlete 16+ (on my own)</button></div>'+
+ '<label class="f">'+(me?'Your first name':'Athlete first name')+'<input type="text" id="s-name" maxlength="30" autocomplete="given-name" value="'+esc(q.n||"")+'"></label>'+
+ '<div class="row2"><label class="f">Sport<input type="text" id="s-sport" maxlength="30" placeholder="Football" value="'+esc(q.s||"")+'"></label><label class="f">'+(me?'High school grad year':'Grad year')+'<input type="tel" id="s-grad" maxlength="4" inputmode="numeric" placeholder="'+(me?'2027':'2031')+'" value="'+esc(q.g||"")+'"></label></div>'+
+ '<div id="s-lv" class="lvprev"></div>'+
+ '<label class="f">'+(me?'Your #1 goal this season':'Their #1 goal this season')+'<input type="text" id="v34-goal" maxlength="80" placeholder="Make varsity" value="'+esc(q.gl||"")+'"></label>'+
+ '<div class="v34ideas" id="v34-ideas">'+v34IdeasHTML(q.s)+'</div>'+
+ (me?'<label class="f" style="display:flex;flex-direction:row;gap:10px;align-items:center"><input type="checkbox" id="v34-16" style="width:22px;height:22px;flex:none;margin:0"'+(q.o16?' checked':'')+'> I&rsquo;m 16 or older and setting up my own account</label>'
+  :'<div class="row2"><label class="f">Your name on notes<input type="text" id="s-parent" maxlength="30" placeholder="Mom, Dad, Coach" value="'+esc(q.p||"")+'"></label><label class="f">Parent PIN (4 digits)<input type="tel" id="s-pin" maxlength="4" inputmode="numeric" placeholder="&bull;&bull;&bull;&bull;"></label></div><small class="muted" style="font-size:12.5px;margin-top:-6px">The PIN keeps the parent view yours.</small>')+
+ '</div><div class="cta"><button class="btn" data-v34="go">Start my free week</button></div>'+
+ '<p class="muted" style="text-align:center;font-size:13.5px;margin:0">Coach, trainer, or joining an athlete who&rsquo;s already on the app? <button class="link" data-v34="chat">Set up with Coach Noah</button></p>'+foot();
+ try{setupLv()}catch(e){}window.scrollTo(0,0)}
+var _v34SS=screenSetup;screenSetup=function(){if(C9.form||V34.chat||(st.aths&&st.aths.length))return _v34SS.apply(this,arguments);v34Quick()};
+async function v34Go(btn){var me=!!V34.self,val=function(id){var el=document.getElementById(id);return el?String(el.value||"").trim():""};
+ var nm=val("s-name"),sp=val("s-sport"),gy=+val("s-grad")||null,gl=val("v34-goal"),pin=me?"":val("s-pin");
+ if(!nm){toast(me?"Add your first name":"Add the athlete's first name");return}
+ if(gy&&(gy<2020||gy>2045)){toast("Check the grad year");return}
+ if(me){if(!(document.getElementById("v34-16")||{}).checked){toast("Check the 16+ box, or have a parent set it up");return}if(gy&&autoLevel({grad_year:gy})==="rookie"){toast("Under 16? A parent or guardian sets up the account");return}}
+ else if(!/^\d{4}$/.test(pin)){toast("Parent PIN must be 4 digits");return}
+ btn.disabled=true;btn.textContent="Setting up\u2026";
+ try{await DB.saveFamily(me?{parent_name:nm}:{parent_name:val("s-parent")||"Parent",pin_hash:await sha(pin)});
+  var ath={name:nm,sport:sp||null,grad_year:gy,start_date:dk(today)};if(me)ath.level=gy?autoLevel(ath):"pro";
+  var nat=await DB.addAthlete(ath);
+  if(nat&&nat.id){lsSet("nm9-lv-"+nat.id,lvOf(nat));lsSet("nm9-intro-"+nat.id,1);lsSet("nm9-v34-q-"+nat.id,dk(today));
+   if(gl){try{st.aths=[nat];st.cur=nat.id;st.goals=[];var lv=lvOf(nat)==="rookie"?"m":"q";
+    await DB.saveGoal({level:lv,title:gl.slice(0,80),area:v34Area(gl),parent_id:null,kind:"done",unit:null,start_date:dk(today),due_date:dk(cyc().end[lv]),done:false,history:[],start_val:null,target_val:null,current_val:null})}catch(e){console.error(e)}}}
+  V34.q=null;st.view="ath";await boot();toast("Day 1. Your free week starts now.")}
+ catch(e){console.error(e);btn.disabled=false;btn.textContent="Start my free week";toast("Couldn't save. Check your signal and try again.")}}
+/* ---------- week 1: Coach Noah fills in the rest, one short piece at a time ---------- */
+var V34_KICK={
+ goal:"Let's do one quick piece of my setup today: my goal. Read my goal back to me, then ask me, one question at a time, why it matters to me and what hitting it will do for me and my life. Then suggest one 30-day goal that builds toward it and let me adjust it. Keep it to about 3 questions, then give a short summary, ask \"Look good?\", and call finish_setup with only my why, means, cost and that 30-day goal. Only this piece today.",
+ rt:"Let's do one quick piece of my setup today: my morning and night routines. Suggest 4 to 6 short steps for each that fit my age, sport and schedule, and let me change them. Then give a short summary, ask \"Look good?\", and call finish_setup with only am_routine and pm_routine. Only this piece today."};
+var V34_KICK_P={
+ goal:"Let's do one quick piece of my athlete's setup today: their goal. Read it back, then ask me, one question at a time, why it matters to them and what hitting it will do for them. Then suggest one 30-day goal that builds toward it. Keep it to about 3 questions, then give a short summary, ask \"Look good?\", and call finish_setup with only their why, means, cost and that 30-day goal. Only this piece today.",
+ rt:"Let's do one quick piece of my athlete's setup today: their morning and night routines. Suggest 4 to 6 short steps for each that fit their age, sport and schedule, and let me change them. Then give a short summary, ask \"Look good?\", and call finish_setup with only am_routine and pm_routine. Only this piece today."};
+var _v34RD=c9ReviewDue;c9ReviewDue=function(){var a=A();if(a&&lsGet("nm9-v34-q-"+a.id))return false;return _v34RD.apply(this,arguments)};
+var _v34OK=c9OKey;c9OKey=function(o){var k=_v34OK(o);return o&&o.bite?k+"-"+o.bite:k};
+function v34Bite(t){var a=A();if(!a||!V34_KICK[t])return;if(!c9Ok()){toast("Turn on Coach Noah first, then tap this again.");go(c9On()?"c9consent":"ath");return}
+ var v=c9ViewerFor();if(v!=="parent"&&!c9AthAllowed(a)){toast("A parent turns Coach Noah on for this level.");return}
+ var o={aid:a.id,viewer:v,bite:t};C9.viewer=v;C9.onb=lsGet(c9OKey(o))||{msgs:[],replies:[],setup:null};C9.onb.aid=a.id;C9.onb.viewer=v;C9.onb.bite=t;C9.err=null;C9.draft="";
+ st.view="c9onb";window.scrollTo(0,0);renderC9Onb();if(!C9.onb.msgs.length)c9OnbSend((v==="parent"?V34_KICK_P:V34_KICK)[t],true)}
+var _v34RO=renderC9Onb;renderC9Onb=function(){_v34RO.apply(this,arguments);try{var o=C9.onb;if(!o||!o.bite||st.view!=="c9onb")return;var hero=root.querySelector(".hero");if(!hero)return;
+ var eb=hero.querySelector(".eyebrow"),h=hero.querySelector("h1"),p=hero.querySelector("p");
+ if(eb)eb.innerHTML="Coach Noah &middot; Quick setup &middot; "+(o.bite==="goal"?"Your why":"Your routines");if(h)h.textContent="One piece at a time.";if(p)p.textContent="About 2 minutes. Nothing changes until you tap Apply. Coach Noah is an AI."}catch(e){}};
+document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest('[data-c9="inrestart"]'):null;if(!b||!C9.onb||!C9.onb.bite)return;
+ e.preventDefault();e.stopImmediatePropagation();var o=C9.onb,t=o.bite;try{localStorage.removeItem(c9OKey(o))}catch(x){}C9.onb=null;v34Bite(t)},true);
+var _v34SI=nm9SetupItems;nm9SetupItems=function(){var its=_v34SI.apply(this,arguments);try{var a=A();if(!a)return its;var coach=c9On()&&(c9ViewerFor()==="parent"||c9AthAllowed(a));
+ its.forEach(function(x){if(x.k==="rt"&&coach&&!x.d)x.b+='<button class="btn" data-v34="bite" data-t="rt" style="margin-top:8px">Build it with Coach Noah</button>'});
+ if(lsGet("nm9-v34-q-"+a.id)&&coach&&(st.goals||[]).length){var gi=its.findIndex(function(x){return x.k==="goals"});
+  its.splice(gi<0?its.length:gi+1,0,{k:"why",t:"Tell Coach Noah why your goal matters",d:!!a.why,b:'<p class="muted" style="font-size:14px;margin:0">Two minutes. Coach Noah asks a few questions, locks in your why and sets a 30-day goal that builds toward it.</p><button class="btn ghost" data-v34="bite" data-t="goal">Talk it through</button>'})}}catch(e){console.error(e)}return its};
+/* ---------- clicks ---------- */
+(function(){var app=document.getElementById("nm9app");if(!app)return;
+ app.addEventListener("input",function(e){if(e.target&&e.target.id==="s-sport"&&st.view==="v34q"){var el=document.getElementById("v34-ideas");if(el)el.innerHTML=v34IdeasHTML(e.target.value)}});
+ app.addEventListener("click",async function(e){var b=e.target&&e.target.closest?e.target.closest("[data-v34]"):null;if(!b)return;var k=b.getAttribute("data-v34");
+  if(k==="who"){v34Keep();V34.self=b.getAttribute("data-v")==="1";v34Quick();return}
+  if(k==="gidea"){var g=document.getElementById("v34-goal");if(g){g.value=b.getAttribute("data-t")||"";g.focus()}return}
+  if(k==="go"){await v34Go(b);return}
+  if(k==="chat"){v34Keep();V34.chat=1;st.setupSelf=false;screenSetup();return}
+  if(k==="plans"){v34Plans();return}
+  if(k==="back"){st.view="ath";boot();return}
+  if(k==="bite"){v34Bite(b.getAttribute("data-t"));return}})})();
+/* ===== /v34 ===== */
 boot();
 })();
 </script>
